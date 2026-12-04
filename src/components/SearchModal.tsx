@@ -42,7 +42,7 @@ export function SearchModal({ isOpen, onClose, onSelectHit }: SearchModalProps) 
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Search KubeAtlas curriculum"
+      aria-label="Search Built to Orchestrate curriculum"
       className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-[var(--color-ink)]/45 backdrop-blur-[2px]"
       onClick={onClose}
     >

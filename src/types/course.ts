@@ -101,12 +101,11 @@ export interface LessonStep {
   runtimeOverrides?: Partial<Record<PlatformId, RuntimeOverride>>;
 }
 
-export type CurriculumPhaseId =
+export type CurriculumSectionId =
   | 'linux'
-  | 'load-balancing'
-  | 'containers'
+  | 'networking'
   | 'kubernetes'
-  | 'security-prod';
+  | 'security';
 
 export interface Lesson {
   id: string;
@@ -135,8 +134,8 @@ export interface CourseModule {
   id: string;
   index: string;
   title: string;
-  phaseId: CurriculumPhaseId;
-  phaseLabel: string;
+  sectionId: CurriculumSectionId;
+  sectionLabel: 'Linux' | 'Networking' | 'Kubernetes' | 'Security';
   accent: NodeAccent;
   lessonIds: string[];
 }

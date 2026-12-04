@@ -74,8 +74,8 @@ const sampleModules: CourseModule[] = [
     id: 'mod-1',
     index: '01',
     title: 'Container Internals',
-    phaseId: 'containers',
-    phaseLabel: 'Phase 3 · Containers & OCI',
+    sectionId: 'kubernetes',
+    sectionLabel: 'Kubernetes',
     accent: 'marigold',
     lessonIds: ['namespaces', 'cgroups'],
   },
@@ -154,24 +154,29 @@ test('getAdjacentLesson returns null at bounds', () => {
   assert.equal(getAdjacentLesson([sampleLesson], 'namespaces', 'prev'), null);
 });
 
-test('full InfraAtlas curriculum registers all 14 sequential modules and 60 mapped lessons', () => {
+test('full Built to Orchestrate curriculum registers all 14 sequential modules and 65 mapped lessons across 4 ordered sections', () => {
   assert.equal(COURSE_MODULES.length, 14);
-  assert.equal(ALL_LESSONS.length, 60);
-  assert.equal(Object.keys(LESSON_MAP).length, 60);
+  assert.equal(ALL_LESSONS.length, 65);
+  assert.equal(Object.keys(LESSON_MAP).length, 65);
   assert.equal(ALL_LESSONS[0].id, 'linux-kernel-syscalls');
-  assert.equal(ALL_LESSONS[ALL_LESSONS.length - 1].id, 'production-readiness-architecture');
+  assert.equal(ALL_LESSONS[ALL_LESSONS.length - 1].id, 'incident-response-forensics-k8s');
 
+  const seenSections: string[] = [];
   for (const mod of COURSE_MODULES) {
-    assert.ok(mod.phaseId);
-    assert.ok(mod.phaseLabel);
+    assert.ok(mod.sectionId);
+    assert.ok(mod.sectionLabel);
+    if (seenSections[seenSections.length - 1] !== mod.sectionId) {
+      seenSections.push(mod.sectionId);
+    }
     for (const id of mod.lessonIds) {
       assert.ok(LESSON_MAP[id], `Expected lesson "${id}" in module "${mod.id}" to exist in LESSON_MAP`);
       assert.equal(LESSON_MAP[id].moduleId, mod.id);
     }
   }
+  assert.deepEqual(seenSections, ['linux', 'networking', 'kubernetes', 'security']);
 });
 
-test('all 60 lessons pass strict linear node continuity and valid edge validation', () => {
+test('all 65 lessons pass strict linear node continuity and valid edge validation', () => {
   const report = validateCurriculumLinearity(ALL_LESSONS);
   assert.equal(report.valid, true, `Linearity errors:\n${report.errors.join('\n')}`);
   assert.equal(report.errors.length, 0);

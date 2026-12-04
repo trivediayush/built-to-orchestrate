@@ -1048,7 +1048,7 @@ export const LESSONS_PROD_SRE: Lesson[] = [
         metrics: [
           { label: 'TLS Handshake', value: 'TLS 1.3 (1-RTT)' },
           { label: 'Edge Protection', value: 'WAF + Rate Limit' },
-          { label: 'Phase Link', value: 'Phase 2 · Load Balancing' },
+          { label: 'Stack Layer', value: 'Networking & LB' },
         ],
         addNodes: [
           {
@@ -1100,7 +1100,7 @@ export const LESSONS_PROD_SRE: Lesson[] = [
         metrics: [
           { label: 'Ingress Spec', value: 'Gateway API' },
           { label: 'Dataplane', value: 'eBPF / EndpointSlice' },
-          { label: 'Phase Link', value: 'Phase 1 & 4 · Networking' },
+          { label: 'Stack Layer', value: 'K8s Networking' },
         ],
         addNodes: [
           {
@@ -1144,7 +1144,7 @@ export const LESSONS_PROD_SRE: Lesson[] = [
         metrics: [
           { label: 'Isolation', value: 'NS + cgroups v2' },
           { label: 'Syscall Filter', value: 'Seccomp + Non-Root', tone: 'confirm' },
-          { label: 'Phase Link', value: 'Phase 1 & 3 · Linux & OCI' },
+          { label: 'Stack Layer', value: 'Linux & Containers' },
         ],
         addNodes: [
           {
@@ -1234,7 +1234,7 @@ export const LESSONS_PROD_SRE: Lesson[] = [
         metrics: [
           { label: 'Runtime Guard', value: 'Falco eBPF active', tone: 'confirm' },
           { label: 'Reconciliation', value: 'GitOps + HPA + PDB' },
-          { label: 'Phase Link', value: 'Phase 5 · CKS & SRE' },
+          { label: 'Stack Layer', value: 'Control Plane & SRE' },
         ],
         addNodes: [
           {
@@ -1287,20 +1287,20 @@ export const LESSONS_PROD_SRE: Lesson[] = [
         id: 'arch-6-mastery',
         shortLabel: 'Full-Stack Mastery',
         category: 'Recap',
-        title: 'You Completed All 60 InfraAtlas Lessons — From Linux Kernel to Global K8s!',
+        title: 'End-to-End Kubernetes Stack Mastered — Final Section: Production Security!',
         paragraphs: [
-          'Every single box on this diagram is no longer a black box. You can trace a packet from TCP handshake and iptables/eBPF, through L4/L7 Load Balancing algorithms, into Linux namespaces and OCI runtimes, across the Kubernetes Control Plane, CKA scheduling, CKS hardening, and Production SRE.',
-          'Jump into the Interactive Labs anytime to test live cluster reconciliation and Load Balancer algorithms, or use the Cheatsheets & Scenario Practice to stay interview- and exam-ready.',
+          'Every box from Global Anycast LB through Gateway API, eBPF CNI, OCI containers, CSI storage, and SRE observability is now crystal clear.',
+          'Continue directly into the final Security section to master RBAC, API server hardening, Pod Security Admission, supply-chain signing, KMS v2/Vault secrets, Zero-Trust SPIFFE mTLS, and live incident forensics.',
         ],
         keyIdea:
-          'Production infrastructure is one continuous chain: Linux Kernel → Networking → Load Balancing → Containers → Kubernetes → Security & SRE.',
+          'Production infrastructure is one continuous chain: Linux → Networking → Kubernetes → Security.',
         whatChanged: [
-          'All 6 production readiness gates verified across every layer of the stack',
+          'All 6 production architecture layers verified end to end across the stack',
         ],
         metrics: [
-          { label: 'Curriculum', value: '60 / 60 Lessons', tone: 'confirm' },
-          { label: 'Readiness', value: 'Production Grade', tone: 'confirm' },
-          { label: 'Stack Scope', value: 'Linux → Global K8s', tone: 'accent' },
+          { label: 'Kubernetes', value: '40 / 40 Lessons', tone: 'confirm' },
+          { label: 'Up Next', value: 'Security (8 Lessons)', tone: 'accent' },
+          { label: 'Stack Scope', value: 'Kernel → Global Edge', tone: 'confirm' },
         ],
         updateNodes: {
           'edge-lb': { highlighted: true },

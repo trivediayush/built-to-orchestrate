@@ -36,7 +36,7 @@ export const LESSONS_LINUX: Lesson[] = [
         metrics: [
           { label: 'Privilege Rings', value: 'Ring 0 (Kernel) / Ring 3 (User)' },
           { label: 'Direct HW Access', value: 'Kernel Only', tone: 'confirm' },
-          { label: 'Foundation', value: 'Lesson 1 of 60' },
+          { label: 'Foundation', value: 'Lesson 1 of 65' },
         ],
         addNodes: [
           { id: 'hw', label: 'Hardware (CPU/RAM/NIC)', sublabel: 'Physical or Cloud VM', x: 410, y: 375, shape: 'storage', accent: 'cream', highlighted: true },
@@ -146,7 +146,7 @@ export const LESSONS_LINUX: Lesson[] = [
         metrics: [
           { label: 'Boundary', value: 'Ring 3 → Syscall → Ring 0', tone: 'confirm' },
           { label: 'Next Lesson', value: 'Processes & Signals' },
-          { label: 'Track', value: 'Phase 1 · Linux' },
+          { label: 'Section', value: 'Linux (Beginner)' },
         ],
         completedObjectives: [0, 1, 2, 3],
       },
@@ -1346,19 +1346,19 @@ export const LESSONS_LINUX: Lesson[] = [
       },
       {
         id: 'ip-6',
-        shortLabel: 'Phase 1 Complete!',
+        shortLabel: 'Linux Net Done',
         category: 'Recap',
-        title: 'Linux OS & Networking Complete — Ready for Phase 2: Load Balancing Deep Dive!',
+        title: 'Linux Networking Complete — Up Next: Load Balancing & Traffic Engineering!',
         paragraphs: [
-          'You now understand every single Linux primitive from Ring 0 syscalls to Netfilter DNAT and eBPF XDP! Next: **Module 03 — Load Balancing Deep Dive** (L4 vs L7, Algorithms, Health Checks, TLS, Rate Limiting, and Global Anycast)!',
+          'You now understand every single Linux primitive from Ring 0 syscalls to Netfilter DNAT and eBPF XDP! Next: **Module 03 — Load Balancing & Traffic Engineering** (L4 vs L7, Algorithms, Health Checks, TLS, Rate Limiting, and Global Anycast).',
         ],
         updateNodes: {
           ebpf: { highlighted: true },
           out: { highlighted: true },
         },
         metrics: [
-          { label: 'Phase 1', value: '9 / 9 Linux Lessons', tone: 'confirm' },
-          { label: 'Next Phase', value: 'Phase 2 · Load Balancing', tone: 'accent' },
+          { label: 'Linux Net', value: '5 / 5 Lessons', tone: 'confirm' },
+          { label: 'Up Next', value: 'Load Balancing', tone: 'accent' },
           { label: 'Progression', value: 'Beginner → Intermediate' },
         ],
         completedObjectives: [0, 1, 2, 3],

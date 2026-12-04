@@ -7,50 +7,53 @@ import { LESSONS_MOD_05_06 } from './lessonsMod05_06';
 import { LESSONS_MOD_07_08 } from './lessonsMod07_08';
 import { LESSONS_MOD_09_10 } from './lessonsMod09_10';
 import { LESSONS_PROD_SRE } from './lessonsProdSre';
+import { LESSONS_PROD_COMPLETE } from './lessonsProdComplete';
 
 export const COURSE_MODULES: CourseModule[] = [
   // =========================================================================
-  // PHASE 1: LINUX FOUNDATIONS (BEGINNER → INTERMEDIATE)
+  // 1. LINUX (Beginner → Intermediate)
   // =========================================================================
   {
     id: 'mod-linux-os',
     index: '01',
-    title: 'Linux OS, Processes & I/O',
-    phaseId: 'linux',
-    phaseLabel: 'Phase 1 · Linux Foundations',
+    title: 'Linux OS, Processes & Permissions',
+    sectionId: 'linux',
+    sectionLabel: 'Linux',
     accent: 'marigold',
     lessonIds: [
       'linux-kernel-syscalls',
       'linux-processes-signals',
+      'linux-users-permissions-ssh',
       'linux-filesystem-permissions',
       'linux-memory-virtual-io',
       'linux-troubleshooting-tools',
     ],
   },
+
+  // =========================================================================
+  // 2. NETWORKING — Linux Networking, DNS/BGP & Load Balancing (Beginner → Advanced)
+  // =========================================================================
   {
     id: 'mod-linux-net',
     index: '02',
-    title: 'Linux Networking Internals',
-    phaseId: 'linux',
-    phaseLabel: 'Phase 1 · Linux Foundations',
+    title: 'Linux Networking, DNS & Routing',
+    sectionId: 'networking',
+    sectionLabel: 'Networking',
     accent: 'tangerine',
     lessonIds: [
       'linux-osi-tcp-ip',
       'linux-tcp-tls-handshake',
+      'linux-dns-arp-bgp',
       'linux-netns-veth-bridges',
       'linux-iptables-nat-ebpf',
     ],
   },
-
-  // =========================================================================
-  // PHASE 2: LOAD BALANCING & TRAFFIC ENGINEERING
-  // =========================================================================
   {
     id: 'mod-load-balancing',
     index: '03',
-    title: 'Load Balancing Deep Dive',
-    phaseId: 'load-balancing',
-    phaseLabel: 'Phase 2 · Load Balancing',
+    title: 'Load Balancing & Traffic Engineering',
+    sectionId: 'networking',
+    sectionLabel: 'Networking',
     accent: 'plum',
     lessonIds: [
       'lb-fundamentals-l4-l7',
@@ -63,14 +66,14 @@ export const COURSE_MODULES: CourseModule[] = [
   },
 
   // =========================================================================
-  // PHASE 3: CONTAINER ISOLATION & OCI RUNTIMES
+  // 3. KUBERNETES — Containers, Orchestration, Cloud & Prod SRE (Beginner → Advanced)
   // =========================================================================
   {
     id: 'mod-01-kernel',
     index: '04',
     title: 'Container Kernel Isolation',
-    phaseId: 'containers',
-    phaseLabel: 'Phase 3 · Containers & OCI',
+    sectionId: 'kubernetes',
+    sectionLabel: 'Kubernetes',
     accent: 'saffron',
     lessonIds: [
       'namespaces-isolation',
@@ -83,8 +86,8 @@ export const COURSE_MODULES: CourseModule[] = [
     id: 'mod-02-runtimes',
     index: '05',
     title: 'Docker, Podman & OCI',
-    phaseId: 'containers',
-    phaseLabel: 'Phase 3 · Containers & OCI',
+    sectionId: 'kubernetes',
+    sectionLabel: 'Kubernetes',
     accent: 'orchid',
     lessonIds: [
       'docker-vs-podman',
@@ -93,16 +96,12 @@ export const COURSE_MODULES: CourseModule[] = [
       'container-networking-volumes',
     ],
   },
-
-  // =========================================================================
-  // PHASE 4: KUBERNETES CORE, NETWORKING & STORAGE (CKA)
-  // =========================================================================
   {
     id: 'mod-03-control-plane',
     index: '06',
     title: 'Control Plane & etcd (CKA)',
-    phaseId: 'kubernetes',
-    phaseLabel: 'Phase 4 · Kubernetes (CKA)',
+    sectionId: 'kubernetes',
+    sectionLabel: 'Kubernetes',
     accent: 'tangerine',
     lessonIds: [
       'kubectl-apply-anatomy',
@@ -115,8 +114,8 @@ export const COURSE_MODULES: CourseModule[] = [
     id: 'mod-04-scheduling',
     index: '07',
     title: 'Scheduling & Quotas (CKA)',
-    phaseId: 'kubernetes',
-    phaseLabel: 'Phase 4 · Kubernetes (CKA)',
+    sectionId: 'kubernetes',
+    sectionLabel: 'Kubernetes',
     accent: 'saffron',
     lessonIds: [
       'scheduler-placement',
@@ -129,8 +128,8 @@ export const COURSE_MODULES: CourseModule[] = [
     id: 'mod-05-workloads',
     index: '08',
     title: 'Workloads & Scaling (CKA)',
-    phaseId: 'kubernetes',
-    phaseLabel: 'Phase 4 · Kubernetes (CKA)',
+    sectionId: 'kubernetes',
+    sectionLabel: 'Kubernetes',
     accent: 'orchid',
     lessonIds: [
       'worker-node-internals',
@@ -143,9 +142,9 @@ export const COURSE_MODULES: CourseModule[] = [
   {
     id: 'mod-06-networking',
     index: '09',
-    title: 'K8s Networking & LB (CKA)',
-    phaseId: 'kubernetes',
-    phaseLabel: 'Phase 4 · Kubernetes (CKA)',
+    title: 'K8s Networking & Gateway (CKA)',
+    sectionId: 'kubernetes',
+    sectionLabel: 'Kubernetes',
     accent: 'marigold',
     lessonIds: [
       'cni-pod-networking',
@@ -160,8 +159,8 @@ export const COURSE_MODULES: CourseModule[] = [
     id: 'mod-07-storage',
     index: '10',
     title: 'Storage, CSI & Secrets',
-    phaseId: 'kubernetes',
-    phaseLabel: 'Phase 4 · Kubernetes (CKA)',
+    sectionId: 'kubernetes',
+    sectionLabel: 'Kubernetes',
     accent: 'tangerine',
     lessonIds: [
       'volumes-pv-pvc-csi',
@@ -169,31 +168,12 @@ export const COURSE_MODULES: CourseModule[] = [
       'volume-snapshots-reclaim',
     ],
   },
-
-  // =========================================================================
-  // PHASE 5: SECURITY (CKS), TROUBLESHOOTING & PRODUCTION SRE
-  // =========================================================================
-  {
-    id: 'mod-08-security-cks',
-    index: '11',
-    title: 'Cluster Security (CKS)',
-    phaseId: 'security-prod',
-    phaseLabel: 'Phase 5 · Security & Production',
-    accent: 'plum',
-    lessonIds: [
-      'rbac-serviceaccounts',
-      'api-server-hardening-tls',
-      'pod-security-admission',
-      'supply-chain-sbom-cosign',
-      'runtime-security-falco-sandboxes',
-    ],
-  },
   {
     id: 'mod-09-troubleshooting',
-    index: '12',
-    title: 'Troubleshooting & Mesh',
-    phaseId: 'security-prod',
-    phaseLabel: 'Phase 5 · Security & Production',
+    index: '11',
+    title: 'Troubleshooting & Service Mesh',
+    sectionId: 'kubernetes',
+    sectionLabel: 'Kubernetes',
     accent: 'orchid',
     lessonIds: [
       'pod-probes-crashloop',
@@ -203,10 +183,10 @@ export const COURSE_MODULES: CourseModule[] = [
   },
   {
     id: 'mod-10-distros-cloud',
-    index: '13',
+    index: '12',
     title: 'K3s, kind, EKS, AKS & GitOps',
-    phaseId: 'security-prod',
-    phaseLabel: 'Phase 5 · Security & Production',
+    sectionId: 'kubernetes',
+    sectionLabel: 'Kubernetes',
     accent: 'saffron',
     lessonIds: [
       'k3s-vs-kind',
@@ -216,16 +196,38 @@ export const COURSE_MODULES: CourseModule[] = [
   },
   {
     id: 'mod-prod-sre',
-    index: '14',
-    title: 'Observability & Prod SRE',
-    phaseId: 'security-prod',
-    phaseLabel: 'Phase 5 · Security & Production',
+    index: '13',
+    title: 'Production Observability & SRE',
+    sectionId: 'kubernetes',
+    sectionLabel: 'Kubernetes',
     accent: 'marigold',
     lessonIds: [
       'observability-metrics-logs-traces',
       'multi-cluster-dr-failover',
       'finops-capacity-rightsizing',
       'production-readiness-architecture',
+    ],
+  },
+
+  // =========================================================================
+  // 4. SECURITY — Cluster Hardening, Supply Chain, Zero-Trust & Forensics (Intermediate → Advanced)
+  // =========================================================================
+  {
+    id: 'mod-08-security-cks',
+    index: '14',
+    title: 'Cluster, Zero-Trust & Incident Security',
+    sectionId: 'security',
+    sectionLabel: 'Security',
+    accent: 'plum',
+    lessonIds: [
+      'rbac-serviceaccounts',
+      'api-server-hardening-tls',
+      'pod-security-admission',
+      'supply-chain-sbom-cosign',
+      'runtime-security-falco-sandboxes',
+      'secrets-kms-vault-external-secrets',
+      'zero-trust-spiffe-mtls-egress',
+      'incident-response-forensics-k8s',
     ],
   },
 ];
@@ -239,6 +241,7 @@ const RAW_LESSONS: Lesson[] = [
   ...LESSONS_MOD_07_08,
   ...LESSONS_MOD_09_10,
   ...LESSONS_PROD_SRE,
+  ...LESSONS_PROD_COMPLETE,
 ];
 
 export const LESSON_MAP: Record<string, Lesson> = RAW_LESSONS.reduce(
@@ -249,7 +252,7 @@ export const LESSON_MAP: Record<string, Lesson> = RAW_LESSONS.reduce(
   {} as Record<string, Lesson>
 );
 
-// Derive ALL_LESSONS strictly in COURSE_MODULES sequence (Beginner → Advanced)
+// Strictly linear Beginner → Advanced sequence across Linux → Networking → Kubernetes → Security
 export const ALL_LESSONS: Lesson[] = COURSE_MODULES.flatMap((mod) =>
   mod.lessonIds
     .map((id) => LESSON_MAP[id])

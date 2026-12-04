@@ -1,4 +1,4 @@
-# Contributing to InfraAtlas
+# Contributing to Built to Orchestrate
 
 Thank you for helping make Linux, networking, load balancing, container, and Kubernetes internals visual, accurate, and accessible to everyone!
 

@@ -96,9 +96,9 @@ export default function App() {
       if (window.location.hash !== targetHash) {
         window.history.replaceState(null, '', targetHash);
       }
-      document.title = `${activeLesson.title} · InfraAtlas`;
+      document.title = `${activeLesson.title} · Built to Orchestrate`;
     } else {
-      document.title = `InfraAtlas — Interactive Linux, Networking, Load Balancing & Kubernetes`;
+      document.title = `Built to Orchestrate — Interactive Linux, Networking, Kubernetes & Security`;
     }
   }, [activeView, activeLesson, clampedStepIndex]);
 
@@ -284,7 +284,7 @@ export default function App() {
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-sand-strong)]">
               <span className="font-[var(--font-display)] font-bold text-sm">
-                InfraAtlas Path
+                Built to Orchestrate
               </span>
               <button
                 type="button"
@@ -332,7 +332,7 @@ export default function App() {
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--color-ink-muted)]">
                 <span>
                   <span className="font-semibold text-[var(--color-plum-deep)]">
-                    {activeModule.phaseLabel}
+                    {activeModule.sectionLabel}
                   </span>{' '}
                   · {activeModule.index}. {activeModule.title} / Lesson{' '}
                   {Math.max(1, activeModule.lessonIds.indexOf(activeLesson.id) + 1)} of{' '}

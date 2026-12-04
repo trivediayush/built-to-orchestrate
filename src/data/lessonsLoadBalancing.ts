@@ -178,7 +178,7 @@ export const LESSONS_LOAD_BALANCING: Lesson[] = [
       'How Round Robin and Weighted Round Robin distribute stateless requests across homogeneous vs heterogeneous hardware',
       'Why Least Connections (and Power of Two Choices / P2C) beats Round Robin when request durations vary wildly',
       'How Consistent Hashing maps user/shard keys onto a hash ring so adding/removing a cache server moves only 1/N keys',
-      'How to test all 4 algorithms live inside InfraAtlas Cluster Lab → Load Balancer Simulator!',
+      'How to test all 4 algorithms live inside Built to Orchestrate Labs → Load Balancer Simulator!',
     ],
     steps: buildLinearSteps([
       {
@@ -925,9 +925,9 @@ export const LESSONS_LOAD_BALANCING: Lesson[] = [
       },
       {
         id: 'lg-6',
-        shortLabel: 'Phase 2 Complete!',
+        shortLabel: 'Networking Done',
         category: 'Recap',
-        title: 'Load Balancing Deep Dive Complete — Now enter Phase 3: Linux Isolation & Containers!',
+        title: 'Networking & Load Balancing Complete — Up Next: Kubernetes & Containers!',
         paragraphs: [
           'You now understand Load Balancing end to end: L4 vs L7, all 5 balancing algorithms, Active/Passive health checks, TLS/XFF/Pooling, Token Bucket rate limiting, and Global Anycast + MetalLB!',
         ],
@@ -937,9 +937,9 @@ export const LESSONS_LOAD_BALANCING: Lesson[] = [
           reg2: { highlighted: true },
         },
         metrics: [
-          { label: 'Phase 2', value: '6 / 6 LB Lessons', tone: 'confirm' },
-          { label: 'Next Phase', value: 'Phase 3 · Containers', tone: 'accent' },
-          { label: 'Hands-On', value: 'Try LB Simulator in Lab!' },
+          { label: 'Networking', value: '11 / 11 Lessons', tone: 'confirm' },
+          { label: 'Up Next', value: 'Kubernetes & Containers', tone: 'accent' },
+          { label: 'Hands-On', value: 'Try LB Simulator in Labs!' },
         ],
         completedObjectives: [0, 1, 2, 3],
       },

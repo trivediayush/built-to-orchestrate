@@ -70,8 +70,8 @@ export function TopBar({
                 strokeLinejoin="round"
               />
             </svg>
-            <span className="font-[var(--font-display)] text-lg font-bold tracking-tight text-[var(--color-ink)] whitespace-nowrap">
-              InfraAtlas
+            <span className="font-[var(--font-display)] text-[15px] sm:text-lg font-bold tracking-tight text-[var(--color-ink)] whitespace-nowrap">
+              Built to Orchestrate
             </span>
           </button>
         </div>
