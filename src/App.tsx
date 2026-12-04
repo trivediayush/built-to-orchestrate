@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { Check, Link2, X } from 'lucide-react';
 import { ALL_LESSONS, COURSE_MODULES, LESSON_MAP } from './data/courseCatalog';
 import { PLATFORM_MAP } from './data/platforms';
 import {
@@ -49,9 +49,11 @@ export default function App() {
   const [labPlatform, setLabPlatform] = useState<PlatformId>('k8s');
 
   const [isPaused, setIsPaused] = useState(false);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [replayKey, setReplayKey] = useState(1);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [shareLinkCopied, setShareLinkCopied] = useState(false);
   const [completedLessonIds, setCompletedLessonIds] = useState<Set<string>>(() =>
     loadCompletedLessons()
   );
@@ -65,7 +67,6 @@ export default function App() {
   );
   const currentStep = activeLesson.steps[clampedStepIndex];
 
-  // Ensure selectedPlatform is valid for the current lesson scope
   const effectivePlatform: PlatformId = activeLesson.supportedPlatforms.includes(
     selectedPlatform
   )
@@ -95,11 +96,24 @@ export default function App() {
       if (window.location.hash !== targetHash) {
         window.history.replaceState(null, '', targetHash);
       }
-      document.title = `${activeLesson.title} · KubeAtlas`;
+      document.title = `${activeLesson.title} · InfraAtlas`;
     } else {
-      document.title = `KubeAtlas — Interactive Docker & Kubernetes Internals`;
+      document.title = `InfraAtlas — Interactive Linux, Networking, Load Balancing & Kubernetes`;
     }
   }, [activeView, activeLesson, clampedStepIndex]);
+
+  // Respond to direct hash URL navigation and browser Back/Forward
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHashRoute(window.location.hash, ALL_LESSONS);
+      setActiveLessonId(parsed.lessonId);
+      setStepIndex(parsed.stepIndex);
+      setActiveView('learn');
+      setIsAutoPlaying(false);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   // Mark lesson completed when learner reaches its final step
   useEffect(() => {
@@ -118,6 +132,19 @@ export default function App() {
     }
   }, [activeLesson, clampedStepIndex]);
 
+  // Linear Auto-Play stepper (advances smoothly through the lesson steps)
+  useEffect(() => {
+    if (!isAutoPlaying || isPaused || activeView !== 'learn') return;
+    if (clampedStepIndex >= activeLesson.steps.length - 1) {
+      setIsAutoPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setStepIndex((idx) => Math.min(idx + 1, activeLesson.steps.length - 1));
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, [isAutoPlaying, isPaused, activeView, clampedStepIndex, activeLesson.steps.length]);
+
   const handleSelectLesson = useCallback((lessonId: string, targetStep = 0) => {
     const lesson = LESSON_MAP[lessonId];
     if (!lesson) return;
@@ -128,29 +155,61 @@ export default function App() {
     );
     setActiveView('learn');
     setIsPaused(false);
-    setReplayKey((k) => k + 1);
+    setIsAutoPlaying(false);
     setMobileMenuOpen(false);
   }, []);
 
   const handleNextStep = useCallback(() => {
+    setIsAutoPlaying(false);
     if (clampedStepIndex < activeLesson.steps.length - 1) {
       setStepIndex(clampedStepIndex + 1);
-      setReplayKey((k) => k + 1);
     } else if (nextLesson) {
       handleSelectLesson(nextLesson.id, 0);
     }
   }, [clampedStepIndex, activeLesson.steps.length, nextLesson, handleSelectLesson]);
 
   const handlePrevStep = useCallback(() => {
+    setIsAutoPlaying(false);
     if (clampedStepIndex > 0) {
       setStepIndex(clampedStepIndex - 1);
-      setReplayKey((k) => k + 1);
     }
   }, [clampedStepIndex]);
 
   const handleReplay = useCallback(() => {
     setIsPaused(false);
+    setIsAutoPlaying(false);
+    setStepIndex(0);
     setReplayKey((k) => k + 1);
+  }, []);
+
+  const handleToggleAutoPlay = useCallback(() => {
+    setIsPaused(false);
+    setIsAutoPlaying((playing) => {
+      if (!playing && clampedStepIndex >= activeLesson.steps.length - 1) {
+        setStepIndex(0);
+      }
+      return !playing;
+    });
+  }, [clampedStepIndex, activeLesson.steps.length]);
+
+  const handleCopyShareLink = useCallback(async () => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}#/${activeLesson.id}/${clampedStepIndex + 1}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+    } catch {
+      // Clipboard fallback silently handled
+    }
+    setShareLinkCopied(true);
+    window.setTimeout(() => setShareLinkCopied(false), 1600);
+  }, [activeLesson.id, clampedStepIndex]);
+
+  const handleResetProgress = useCallback(() => {
+    setCompletedLessonIds(new Set());
+    try {
+      window.localStorage.removeItem(STORAGE_PROGRESS_KEY);
+    } catch {
+      // Ignore storage errors
+    }
   }, []);
 
   // Global Keyboard Shortcuts (Ctrl+K, Left/Right arrows, R replay, Space pause)
@@ -178,6 +237,7 @@ export default function App() {
           handleReplay();
         } else if (e.key === ' ') {
           e.preventDefault();
+          setIsAutoPlaying(false);
           setIsPaused((p) => !p);
         }
       }
@@ -224,7 +284,7 @@ export default function App() {
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-sand-strong)]">
               <span className="font-[var(--font-display)] font-bold text-sm">
-                KubeAtlas Course
+                InfraAtlas Path
               </span>
               <button
                 type="button"
@@ -242,6 +302,7 @@ export default function App() {
                 activeLessonId={activeLesson.id}
                 completedLessonIds={completedLessonIds}
                 onSelectLesson={(id) => handleSelectLesson(id, 0)}
+                onResetProgress={handleResetProgress}
                 className="border-r-0"
               />
             </div>
@@ -260,22 +321,52 @@ export default function App() {
               activeLessonId={activeLesson.id}
               completedLessonIds={completedLessonIds}
               onSelectLesson={(id) => handleSelectLesson(id, 0)}
+              onResetProgress={handleResetProgress}
             />
           </div>
 
           {/* Column 2: Main Isometric Stage & Step Timeline */}
           <main className="px-4 sm:px-6 py-5 space-y-4 min-w-0">
-            {/* Lesson Header + Clean Unboxed Metadata */}
+            {/* Lesson Header + Clean Unboxed Metadata + Share Link */}
             <header className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--color-ink-muted)]">
                 <span>
-                  {activeModule.index}. {activeModule.title} / Lesson{' '}
-                  {activeLesson.orderInModule} of {activeModule.lessonIds.length}
+                  <span className="font-semibold text-[var(--color-plum-deep)]">
+                    {activeModule.phaseLabel}
+                  </span>{' '}
+                  · {activeModule.index}. {activeModule.title} / Lesson{' '}
+                  {Math.max(1, activeModule.lessonIds.indexOf(activeLesson.id) + 1)} of{' '}
+                  {activeModule.lessonIds.length}
                 </span>
-                <span className="tabular-nums">
-                  {activeLesson.durationMin} min · {activeLesson.level} ·{' '}
-                  {activeLesson.steps.length} steps
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="tabular-nums">
+                    {activeLesson.durationMin} min · {activeLesson.level}
+                    {activeLesson.examTag ? ` · ${activeLesson.examTag}` : ''} ·{' '}
+                    {activeLesson.steps.length} steps
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyShareLink}
+                    aria-label="Copy shareable link to this lesson step"
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-sans text-[11px] font-semibold border transition-colors ${
+                      shareLinkCopied
+                        ? 'bg-[var(--color-confirm-soft)] border-[var(--color-confirm)] text-[var(--color-confirm)]'
+                        : 'bg-[var(--color-paper)] border-[var(--color-sand-strong)] text-[var(--color-ink-body)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]'
+                    }`}
+                  >
+                    {shareLinkCopied ? (
+                      <>
+                        <Check className="w-3 h-3" aria-hidden="true" />
+                        Link Copied
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="w-3 h-3" aria-hidden="true" />
+                        Share Step
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
 
               <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[var(--color-ink)]">
@@ -305,10 +396,7 @@ export default function App() {
                       type="button"
                       role="tab"
                       aria-selected={active}
-                      onClick={() => {
-                        setSelectedPlatform(pid);
-                        setReplayKey((k) => k + 1);
-                      }}
+                      onClick={() => setSelectedPlatform(pid)}
                       className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
                         active
                           ? 'bg-[var(--color-marigold)] text-[var(--color-ink)] border-[1.5px] border-[var(--color-ink)] shadow-[0_2px_0_var(--color-ink)]'
@@ -324,12 +412,18 @@ export default function App() {
 
             {/* Interactive Isometric Architecture Canvas */}
             <IsometricStage
+              lessonId={activeLesson.id}
               nodes={resolvedScene.nodes}
               edges={currentStep.edges}
               metrics={resolvedScene.metrics}
               isPaused={isPaused}
+              isAutoPlaying={isAutoPlaying}
               replayKey={replayKey}
-              onTogglePause={() => setIsPaused((p) => !p)}
+              onTogglePause={() => {
+                setIsAutoPlaying(false);
+                setIsPaused((p) => !p);
+              }}
+              onToggleAutoPlay={handleToggleAutoPlay}
               onReplay={handleReplay}
             />
 
@@ -338,8 +432,8 @@ export default function App() {
               steps={activeLesson.steps}
               currentStepIndex={clampedStepIndex}
               onSelectStep={(idx) => {
+                setIsAutoPlaying(false);
                 setStepIndex(idx);
-                setReplayKey((k) => k + 1);
               }}
             />
           </main>

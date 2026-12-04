@@ -8,6 +8,9 @@ import {
   resolveStepForPlatform,
   searchCurriculum,
 } from './courseEngine';
+import { validateCurriculumLinearity } from './linearScene';
+import { ALL_LESSONS, COURSE_MODULES, LESSON_MAP } from '../data/courseCatalog';
+import { CHEATSHEET_GROUPS, QUIZ_QUESTIONS } from '../data/cheatsheets';
 import type { CourseModule, Lesson, PlatformProfile } from '../types/course';
 
 const sampleLesson: Lesson = {
@@ -67,7 +70,15 @@ const sampleLesson: Lesson = {
 };
 
 const sampleModules: CourseModule[] = [
-  { id: 'mod-1', index: '01', title: 'Container Internals', accent: 'marigold', lessonIds: ['namespaces', 'cgroups'] },
+  {
+    id: 'mod-1',
+    index: '01',
+    title: 'Container Internals',
+    phaseId: 'containers',
+    phaseLabel: 'Phase 3 · Containers & OCI',
+    accent: 'marigold',
+    lessonIds: ['namespaces', 'cgroups'],
+  },
 ];
 
 const samplePlatforms: PlatformProfile[] = [
@@ -98,7 +109,6 @@ test('resolveStepForPlatform patches nodes and metrics for Podman without mutati
   assert.equal(resolved.nodes[0].sublabel, 'daemonless');
   assert.equal(resolved.metrics[0].value, 'podman (rootless)');
   assert.match(resolved.runtimeNote ?? '', /daemonless|root daemon/i);
-  // Base step remains untouched
   assert.equal(sampleLesson.steps[0].nodes[0].label, 'dockerd');
 });
 
@@ -142,4 +152,64 @@ test('searchCurriculum ranks matching platforms, lessons, and steps', () => {
 test('getAdjacentLesson returns null at bounds', () => {
   assert.equal(getAdjacentLesson([sampleLesson], 'namespaces', 'next'), null);
   assert.equal(getAdjacentLesson([sampleLesson], 'namespaces', 'prev'), null);
+});
+
+test('full InfraAtlas curriculum registers all 14 sequential modules and 60 mapped lessons', () => {
+  assert.equal(COURSE_MODULES.length, 14);
+  assert.equal(ALL_LESSONS.length, 60);
+  assert.equal(Object.keys(LESSON_MAP).length, 60);
+  assert.equal(ALL_LESSONS[0].id, 'linux-kernel-syscalls');
+  assert.equal(ALL_LESSONS[ALL_LESSONS.length - 1].id, 'production-readiness-architecture');
+
+  for (const mod of COURSE_MODULES) {
+    assert.ok(mod.phaseId);
+    assert.ok(mod.phaseLabel);
+    for (const id of mod.lessonIds) {
+      assert.ok(LESSON_MAP[id], `Expected lesson "${id}" in module "${mod.id}" to exist in LESSON_MAP`);
+      assert.equal(LESSON_MAP[id].moduleId, mod.id);
+    }
+  }
+});
+
+test('all 60 lessons pass strict linear node continuity and valid edge validation', () => {
+  const report = validateCurriculumLinearity(ALL_LESSONS);
+  assert.equal(report.valid, true, `Linearity errors:\n${report.errors.join('\n')}`);
+  assert.equal(report.errors.length, 0);
+});
+
+test('pod-scaling-replicasets progresses linearly (Pod 1 -> Pod 2 -> Pod 3 -> graceful drain)', () => {
+  const lesson = LESSON_MAP['pod-scaling-replicasets'];
+  assert.ok(lesson);
+  assert.equal(lesson.steps.length, 6);
+
+  const ids = (idx: number) => new Set(lesson.steps[idx].nodes.map((n) => n.id));
+  assert.equal(ids(0).has('pod1'), true);
+  assert.equal(ids(0).has('pod2'), false);
+
+  assert.equal(ids(1).has('pod1'), true);
+  assert.equal(ids(1).has('pod2'), true);
+
+  // Step 3 wires pod2 into svc
+  assert.equal(
+    lesson.steps[2].edges.some((e) => e.from === 'svc' && e.to === 'pod2'),
+    true
+  );
+
+  // Step 4 adds pod3 beside pod1 & pod2
+  assert.equal(ids(3).has('pod1'), true);
+  assert.equal(ids(3).has('pod2'), true);
+  assert.equal(ids(3).has('pod3'), true);
+
+  // Step 6 removes drained pod3 while pod1 & pod2 remain anchored
+  assert.equal(ids(5).has('pod1'), true);
+  assert.equal(ids(5).has('pod2'), true);
+  assert.equal(ids(5).has('pod3'), false);
+});
+
+test('cheatsheets & full-stack scenario quiz are populated and valid', () => {
+  assert.ok(CHEATSHEET_GROUPS.length >= 7);
+  assert.equal(QUIZ_QUESTIONS.length, 15);
+  for (const q of QUIZ_QUESTIONS) {
+    assert.ok(q.correctIndex >= 0 && q.correctIndex < q.options.length);
+  }
 });

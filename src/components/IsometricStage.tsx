@@ -1,14 +1,17 @@
-import { motion } from 'motion/react';
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { FastForward, Pause, Play, RotateCcw } from 'lucide-react';
 import type { NodeAccent, SceneEdge, SceneNode, StageMetric } from '../types/course';
 
 interface IsometricStageProps {
+  lessonId: string;
   nodes: SceneNode[];
   edges: SceneEdge[];
   metrics: StageMetric[];
   isPaused: boolean;
+  isAutoPlaying: boolean;
   replayKey: number;
   onTogglePause: () => void;
+  onToggleAutoPlay: () => void;
   onReplay: () => void;
   stageTitle?: string;
 }
@@ -298,12 +301,15 @@ function getEdgeStyle(kind: SceneEdge['kind']) {
 }
 
 export function IsometricStage({
+  lessonId,
   nodes,
   edges,
   metrics,
   isPaused,
+  isAutoPlaying,
   replayKey,
   onTogglePause,
+  onToggleAutoPlay,
   onReplay,
 }: IsometricStageProps) {
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
@@ -345,6 +351,19 @@ export function IsometricStage({
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
+            onClick={onToggleAutoPlay}
+            aria-pressed={isAutoPlaying}
+            className={`tactile-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+              isAutoPlaying
+                ? 'bg-[var(--color-marigold)] text-[var(--color-ink)]'
+                : 'bg-[var(--color-paper)] text-[var(--color-ink)]'
+            }`}
+          >
+            <FastForward className="w-3.5 h-3.5" aria-hidden="true" />
+            {isAutoPlaying ? 'Auto-Playing' : 'Auto-Play'}
+          </button>
+          <button
+            type="button"
             onClick={onReplay}
             className="tactile-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--color-paper)] text-xs font-semibold text-[var(--color-ink)] whitespace-nowrap"
           >
@@ -376,14 +395,14 @@ export function IsometricStage({
         </div>
       </div>
 
-      {/* Main Isometric SVG Canvas */}
+      {/* Main Isometric SVG Canvas (persistent across linear steps within a lesson) */}
       <div className="relative w-full bg-[var(--color-paper)]">
         <svg
-          key={replayKey}
-          viewBox="0 0 820 450"
+          key={`${lessonId}-${replayKey}`}
+          viewBox="0 0 820 460"
           role="img"
-          aria-label="Interactive isometric architecture diagram"
-          className="w-full h-auto max-h-[430px] block select-none"
+          aria-label="Interactive linear isometric architecture diagram"
+          className="w-full h-auto max-h-[445px] block select-none"
         >
           <defs>
             {/* Subtle warm isometric diamond grid */}
@@ -451,49 +470,58 @@ export function IsometricStage({
           </defs>
 
           {/* Grid Background with soft edge vignette */}
-          <rect width="820" height="450" fill="#FFFDF8" />
-          <rect width="820" height="450" fill="url(#isoGrid)" />
-          <rect width="820" height="450" fill="url(#isoFade)" />
+          <rect width="820" height="460" fill="#FFFDF8" />
+          <rect width="820" height="460" fill="url(#isoGrid)" />
+          <rect width="820" height="460" fill="url(#isoFade)" />
 
-          {/* Edges & Animated Data/Control Packets */}
+          {/* Edges & Animated Data/Control Packets (new edges draw in smoothly!) */}
           <g>
-            {edges.map((edge, idx) => {
-              const from = nodeMap.get(edge.from);
-              const to = nodeMap.get(edge.to);
-              if (!from || !to) return null;
+            <AnimatePresence initial={false}>
+              {edges.map((edge, idx) => {
+                const from = nodeMap.get(edge.from);
+                const to = nodeMap.get(edge.to);
+                if (!from || !to) return null;
 
-              const dx = to.x - from.x;
-              const dy = to.y - from.y;
-              const dist = Math.hypot(dx, dy) || 1;
-              // Trim endpoints slightly so arrows land cleanly outside node centers
-              const padStart = Math.min(54, dist * 0.25);
-              const padEnd = Math.min(58, dist * 0.27);
-              const sx = from.x + (dx / dist) * padStart;
-              const sy = from.y + (dy / dist) * padStart;
-              const ex = to.x - (dx / dist) * padEnd;
-              const ey = to.y - (dy / dist) * padEnd;
+                const dx = to.x - from.x;
+                const dy = to.y - from.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                const padStart = Math.min(54, dist * 0.25);
+                const padEnd = Math.min(58, dist * 0.27);
+                const sx = from.x + (dx / dist) * padStart;
+                const sy = from.y + (dy / dist) * padStart;
+                const ex = to.x - (dx / dist) * padEnd;
+                const ey = to.y - (dy / dist) * padEnd;
 
-              const mx = (sx + ex) / 2;
-              const my = (sy + ey) / 2 - (Math.abs(dy) < 40 ? 22 : 0);
-              const pathD = `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`;
-              const style = getEdgeStyle(edge.kind);
-              const markerEnd =
-                edge.kind === 'dashed' ? undefined : `url(#arrow-${edge.kind})`;
+                const mx = (sx + ex) / 2;
+                const my = (sy + ey) / 2 - (Math.abs(dy) < 40 ? 22 : 0);
+                const pathD = `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`;
+                const style = getEdgeStyle(edge.kind);
+                const markerEnd =
+                  edge.kind === 'dashed' ? undefined : `url(#arrow-${edge.kind})`;
 
-              return (
-                <g key={edge.id}>
-                  <path
-                    id={`edge-path-${replayKey}-${idx}`}
-                    d={pathD}
-                    fill="none"
-                    stroke={style.stroke}
-                    strokeWidth={edge.kind === 'dashed' ? 1.8 : 2.4}
-                    strokeDasharray={style.dash || undefined}
-                    markerEnd={markerEnd}
-                    className={
-                      edge.kind === 'dashed' && !isPaused ? 'animate-dash-flow' : undefined
-                    }
-                  />
+                return (
+                  <motion.g
+                    key={edge.id}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    <motion.path
+                      id={`edge-path-${lessonId}-${replayKey}-${idx}`}
+                      d={pathD}
+                      fill="none"
+                      stroke={style.stroke}
+                      strokeWidth={edge.kind === 'dashed' ? 1.8 : 2.4}
+                      strokeDasharray={style.dash || undefined}
+                      markerEnd={markerEnd}
+                      initial={{ pathLength: 0 }}
+                      animate={{ pathLength: 1 }}
+                      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                      className={
+                        edge.kind === 'dashed' && !isPaused ? 'animate-dash-flow' : undefined
+                      }
+                    />
 
                   {/* Animated packet orb traveling along path */}
                   {edge.animated && !isPaused && (
@@ -531,7 +559,11 @@ export function IsometricStage({
 
                   {/* Edge label pill-free crisp tag */}
                   {edge.label && (
-                    <g transform={`translate(${mx}, ${my - 8})`}>
+                    <g
+                      transform={`translate(${mx}, ${
+                        Math.abs(dx) < 55 && Math.abs(dy) > 90 ? my + 24 : my - 8
+                      })`}
+                    >
                       <rect
                         x={-(edge.label.length * 3.8 + 10)}
                         y="-10"
@@ -555,26 +587,28 @@ export function IsometricStage({
                       </text>
                     </g>
                   )}
-                </g>
-              );
-            })}
+                  </motion.g>
+                );
+              })}
+            </AnimatePresence>
           </g>
 
-          {/* Isometric Nodes */}
+          {/* Isometric Nodes (keyed ONLY by node.id so existing nodes stay anchored!) */}
           <g>
-            {nodes.map((node, index) => {
-              const opacity = node.dimmed ? 0.55 : 1;
-              return (
-                <motion.g
-                  key={`${node.id}-${node.label}-${node.accent}`}
-                  initial={{ opacity: 0, scale: 0.9, y: node.y + 10, x: node.x }}
-                  animate={{ opacity, scale: 1, y: node.y, x: node.x }}
-                  transition={{
-                    duration: 0.28,
-                    delay: index * 0.04,
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
-                >
+            <AnimatePresence initial={false}>
+              {nodes.map((node) => {
+                const opacity = node.dimmed ? 0.55 : 1;
+                return (
+                  <motion.g
+                    key={node.id}
+                    initial={{ opacity: 0, scale: 0.72, y: node.y + 18, x: node.x }}
+                    animate={{ opacity, scale: 1, y: node.y, x: node.x }}
+                    exit={{ opacity: 0, scale: 0.75, y: node.y - 12 }}
+                    transition={{
+                      duration: 0.42,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                  >
                   {/* Active highlight ring */}
                   {node.highlighted && (
                     <ellipse
@@ -703,9 +737,10 @@ export function IsometricStage({
                       </g>
                     )}
                   </g>
-                </motion.g>
-              );
-            })}
+                  </motion.g>
+                );
+              })}
+            </AnimatePresence>
           </g>
         </svg>
       </div>

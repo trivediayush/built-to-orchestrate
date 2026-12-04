@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, Check, Lightbulb, Layers } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, Copy, Lightbulb, Layers } from 'lucide-react';
 import type { Lesson, LessonStep, PlatformProfile } from '../types/course';
 
 interface StepInspectorProps {
@@ -13,8 +14,9 @@ interface StepInspectorProps {
   onNextStep: () => void;
 }
 
-function renderInlineCode(text: string) {
-  const parts = text.split(/(`[^`]+`)/g);
+/** Parses inline `code` and **bold** spans cleanly without raw markdown characters */
+function renderRichInline(text: string) {
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
   return parts.map((part, i) => {
     if (part.startsWith('`') && part.endsWith('`')) {
       return (
@@ -24,6 +26,13 @@ function renderInlineCode(text: string) {
         >
           {part.slice(1, -1)}
         </code>
+      );
+    }
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return (
+        <strong key={i} className="font-bold text-[var(--color-ink)]">
+          {part.slice(2, -2)}
+        </strong>
       );
     }
     return <span key={i}>{part}</span>;
@@ -41,6 +50,8 @@ export function StepInspector({
   onPrevStep,
   onNextStep,
 }: StepInspectorProps) {
+  const [copiedSnippet, setCopiedSnippet] = useState(false);
+
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === lesson.steps.length - 1;
   const nextStep = !isLast ? lesson.steps[stepIndex + 1] : null;
@@ -51,6 +62,17 @@ export function StepInspector({
       : step.category === 'Recap'
       ? 'text-[var(--color-confirm)]'
       : 'text-[var(--color-plum-deep)]';
+
+  const handleCopySnippet = async () => {
+    if (!step.codeSnippet) return;
+    try {
+      await navigator.clipboard.writeText(step.codeSnippet);
+    } catch {
+      // Clipboard API may be unavailable in restricted contexts
+    }
+    setCopiedSnippet(true);
+    window.setTimeout(() => setCopiedSnippet(false), 1500);
+  };
 
   return (
     <aside
@@ -69,20 +91,44 @@ export function StepInspector({
           </div>
 
           <h2 className="text-xl font-bold leading-snug text-[var(--color-ink)]">
-            {renderInlineCode(step.title)}
+            {renderRichInline(step.title)}
           </h2>
 
           <div className="space-y-2.5 text-[14.5px] leading-relaxed text-[var(--color-ink-body)]">
             {step.paragraphs.map((p, i) => (
-              <p key={i}>{renderInlineCode(p)}</p>
+              <p key={i}>{renderRichInline(p)}</p>
             ))}
           </div>
 
-          {/* Monospace Command / Syscall Snippet */}
+          {/* Monospace Command / Syscall / YAML Snippet with One-Click Copy */}
           {step.codeSnippet && (
-            <pre className="p-3 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)] text-xs font-mono text-[var(--color-ink)] whitespace-pre-wrap break-words leading-relaxed">
-              <code>{step.codeSnippet}</code>
-            </pre>
+            <div className="relative group rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)]">
+              <button
+                type="button"
+                onClick={handleCopySnippet}
+                aria-label="Copy code snippet"
+                className={`absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
+                  copiedSnippet
+                    ? 'bg-[var(--color-confirm-soft)] border-[var(--color-confirm)] text-[var(--color-confirm)]'
+                    : 'bg-[var(--color-paper)] border-[var(--color-sand-strong)] text-[var(--color-ink-body)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]'
+                }`}
+              >
+                {copiedSnippet ? (
+                  <>
+                    <Check className="w-3 h-3" aria-hidden="true" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3" aria-hidden="true" />
+                    Copy
+                  </>
+                )}
+              </button>
+              <pre className="p-3 pr-20 text-xs font-mono text-[var(--color-ink)] whitespace-pre-wrap break-words leading-relaxed">
+                <code>{step.codeSnippet}</code>
+              </pre>
+            </div>
           )}
 
           {/* Key Idea Callout (no thick left border; clean hairline + soft plum tint) */}
@@ -93,7 +139,7 @@ export function StepInspector({
                 Key Idea
               </div>
               <p className="text-[13.5px] leading-relaxed text-[var(--color-ink)]">
-                {step.keyIdea}
+                {renderRichInline(step.keyIdea)}
               </p>
             </div>
           )}
@@ -107,10 +153,13 @@ export function StepInspector({
               <ul className="space-y-1 text-[13px] text-[var(--color-ink)]">
                 {step.whatChanged.map((item, idx) => (
                   <li key={idx} className="flex items-start gap-2">
-                    <span className="font-mono font-bold text-[var(--color-tangerine)]" aria-hidden="true">
+                    <span
+                      className="font-mono font-bold text-[var(--color-tangerine)]"
+                      aria-hidden="true"
+                    >
                       +
                     </span>
-                    <span>{item}</span>
+                    <span>{renderRichInline(item)}</span>
                   </li>
                 ))}
               </ul>
@@ -125,7 +174,7 @@ export function StepInspector({
                 {activePlatform.name} Internals Note
               </div>
               <p className="text-[13px] leading-relaxed text-[var(--color-ink-body)]">
-                {runtimeNote}
+                {renderRichInline(runtimeNote)}
               </p>
             </div>
           )}
@@ -185,7 +234,13 @@ export function StepInspector({
                 >
                   {done && <Check className="w-3 h-3 stroke-[3]" />}
                 </span>
-                <span className={done ? 'text-[var(--color-ink)] font-medium' : 'text-[var(--color-ink-body)]'}>
+                <span
+                  className={
+                    done
+                      ? 'text-[var(--color-ink)] font-medium'
+                      : 'text-[var(--color-ink-body)]'
+                  }
+                >
                   {obj}
                 </span>
               </li>

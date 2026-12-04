@@ -7,6 +7,8 @@ type CategoryFilter = 'All' | CheatsheetGroup['category'];
 
 const CATEGORIES: CategoryFilter[] = [
   'All',
+  'Linux & Networking',
+  'Load Balancing',
   'Docker & Podman',
   'Kubernetes',
   'Distros & Cloud',
@@ -43,7 +45,7 @@ export function CheatsheetsView() {
   return (
     <main className="max-w-[1380px] mx-auto px-4 lg:px-8 py-6 space-y-8">
       {/* Header & Category Filter */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
         <div className="space-y-1">
           <div className="text-xs font-mono font-semibold text-[var(--color-plum-deep)]">
             Field Reference &amp; Internals Mastery Check
@@ -51,12 +53,12 @@ export function CheatsheetsView() {
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-ink)]">
             Cheatsheets &amp; Scenario Practice
           </h1>
-          <p className="text-sm text-[var(--color-ink-body)] max-w-2xl">
-            Production CLI recipes for Docker, Podman, kubectl, K3s, kind, EKS, and AKS — paired with hands-on internals checks.
+          <p className="text-sm text-[var(--color-ink-body)] max-w-xl">
+            Production CLI recipes for Linux, Networking, Load Balancing, Docker, Podman, kubectl, K3s, kind, EKS, and AKS — paired with hands-on internals checks.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)]">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)] overflow-x-auto max-w-full shrink-0">
           {CATEGORIES.map((cat) => {
             const active = category === cat;
             return (
@@ -64,7 +66,7 @@ export function CheatsheetsView() {
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   active
                     ? 'bg-[var(--color-marigold)] text-[var(--color-ink)] border border-[var(--color-ink)]'
                     : 'text-[var(--color-ink-body)] hover:text-[var(--color-ink)]'
@@ -151,9 +153,20 @@ export function CheatsheetsView() {
               Internals Scenario Practice
             </h2>
           </div>
-          <span className="text-xs font-mono font-semibold tabular-nums text-[var(--color-ink-body)]">
-            Score: {correctCount} / {QUIZ_QUESTIONS.length} ({answeredCount} answered)
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-mono font-semibold tabular-nums text-[var(--color-ink-body)]">
+              Score: {correctCount} / {QUIZ_QUESTIONS.length} ({answeredCount} answered)
+            </span>
+            {answeredCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setAnswers({})}
+                className="px-2.5 py-1 rounded-lg border border-[var(--color-sand-strong)] bg-[var(--color-paper)] text-xs font-semibold text-[var(--color-ink-body)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)] transition-colors"
+              >
+                Reset Quiz
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

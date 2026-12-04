@@ -11,7 +11,7 @@ interface TopBarProps {
 const NAV_ITEMS: Array<{ id: AppView; label: string }> = [
   { id: 'learn', label: 'Learn' },
   { id: 'compare', label: 'Compare' },
-  { id: 'lab', label: 'Cluster Lab' },
+  { id: 'lab', label: 'Labs' },
   { id: 'cheatsheets', label: 'Cheatsheets' },
 ];
 
@@ -71,7 +71,7 @@ export function TopBar({
               />
             </svg>
             <span className="font-[var(--font-display)] text-lg font-bold tracking-tight text-[var(--color-ink)] whitespace-nowrap">
-              KubeAtlas
+              InfraAtlas
             </span>
           </button>
         </div>

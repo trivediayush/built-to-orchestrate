@@ -101,6 +101,13 @@ export interface LessonStep {
   runtimeOverrides?: Partial<Record<PlatformId, RuntimeOverride>>;
 }
 
+export type CurriculumPhaseId =
+  | 'linux'
+  | 'load-balancing'
+  | 'containers'
+  | 'kubernetes'
+  | 'security-prod';
+
 export interface Lesson {
   id: string;
   moduleId: string;
@@ -109,6 +116,14 @@ export interface Lesson {
   subtitle: string;
   durationMin: number;
   level: 'Beginner' | 'Intermediate' | 'Advanced';
+  examTag?:
+    | 'Linux'
+    | 'Networking'
+    | 'Load Balancing'
+    | 'Core'
+    | 'CKA'
+    | 'CKS'
+    | 'CKA + CKS';
   scope: PlatformScope;
   defaultPlatform: PlatformId;
   supportedPlatforms: PlatformId[];
@@ -120,6 +135,8 @@ export interface CourseModule {
   id: string;
   index: string;
   title: string;
+  phaseId: CurriculumPhaseId;
+  phaseLabel: string;
   accent: NodeAccent;
   lessonIds: string[];
 }
@@ -155,7 +172,13 @@ export interface PlatformProfile {
 export interface CheatsheetGroup {
   id: string;
   title: string;
-  category: 'Docker & Podman' | 'Kubernetes' | 'Distros & Cloud' | 'Debugging';
+  category:
+    | 'Linux & Networking'
+    | 'Load Balancing'
+    | 'Docker & Podman'
+    | 'Kubernetes'
+    | 'Distros & Cloud'
+    | 'Debugging';
   description: string;
   commands: Array<{
     cmd: string;
