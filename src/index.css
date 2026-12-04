@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Warm Vibrant Light Editorial Palette — Zero Neon, Zero Blue, Zero Grey */
+  --color-canvas: #fdf7ec;
+  --color-paper: #fffdf8;
+  --color-cream: #f6ecdb;
+  --color-sand: #ead8bf;
+  --color-sand-strong: #d8be9a;
+
+  --color-ink: #24160f;
+  --color-ink-body: #4d3529;
+  --color-ink-muted: #7c5c4b;
+
+  /* Vibrant Non-Blue, Non-Green, Non-Red Accents */
+  --color-marigold: #f59e0b;
+  --color-marigold-soft: #ffedd0;
+  --color-marigold-deep: #b45309;
+
+  --color-tangerine: #ea6a1f;
+  --color-tangerine-soft: #ffe2ce;
+
+  --color-plum: #7c3aed;
+  --color-plum-soft: #efe5ff;
+  --color-plum-deep: #5b21b6;
+
+  --color-orchid: #be1872;
+  --color-orchid-soft: #fde2f0;
+  --color-orchid-deep: #911056;
+
+  --color-saffron: #d98200;
+  --color-saffron-soft: #fff2c2;
+
+  /* Strictly Semantic: Confirmation Green ONLY */
+  --color-confirm: #15803d;
+  --color-confirm-soft: #dcfce7;
+  --color-confirm-border: #86efac;
+
+  /* Strictly Semantic: Pod Error / Alert Red ONLY */
+  --color-alert: #dc2626;
+  --color-alert-soft: #fee2e2;
+  --color-alert-border: #fca5a5;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  code, pre, kbd {
+    font-family: var(--font-mono);
+  }
+}
+
+.card-paper {
+  background-color: var(--color-paper);
+  border: 1.5px solid var(--color-sand-strong);
+  box-shadow: 0 2px 0 rgba(36, 22, 15, 0.06);
+}
+
+.tactile-btn {
+  border: 1.5px solid var(--color-ink);
+  box-shadow: 0 2px 0 var(--color-ink);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms ease;
+}
+
+.tactile-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--color-ink);
+}
+
+.tactile-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--color-ink);
+}
+
+.tactile-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-sand-strong);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-ink-muted);
+}
+
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.animate-dash-flow {
+  animation: dashFlow 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dash-flow {
+    animation: none;
+  }
+}
