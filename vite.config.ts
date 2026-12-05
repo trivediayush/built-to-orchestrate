@@ -2,13 +2,49 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 
-export default defineConfig(() => {
+const ADSENSE_CLIENT_REGEX = /^ca-pub-\d{16}$/;
+
+export default defineConfig(({mode}) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const rawAdSenseClient = (env.VITE_ADSENSE_CLIENT_ID ?? process.env.VITE_ADSENSE_CLIENT_ID ?? '').trim();
+  const validAdSenseClient = ADSENSE_CLIENT_REGEX.test(rawAdSenseClient)
+    ? rawAdSenseClient
+    : null;
+
   return {
     plugins: [
       react(),
       tailwindcss(),
+      // Injects official Google AdSense verification meta + async script into <head>
+      // ONLY when VITE_ADSENSE_CLIENT_ID matches the exact `ca-pub-XXXXXXXXXXXXXXXX` format.
+      {
+        name: 'inject-google-adsense-head',
+        transformIndexHtml() {
+          if (!validAdSenseClient) return [];
+          return [
+            {
+              tag: 'meta',
+              attrs: {
+                name: 'google-adsense-account',
+                content: validAdSenseClient,
+              },
+              injectTo: 'head',
+            },
+            {
+              tag: 'script',
+              attrs: {
+                async: true,
+                src: `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(validAdSenseClient)}`,
+                crossorigin: 'anonymous',
+                'data-bto-adsense': 'true',
+              },
+              injectTo: 'head',
+            },
+          ];
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

@@ -1,6 +1,6 @@
 {
-  "name": "KubeAtlas",
-  "description": "Interactive visual guide to Docker, Podman, Kubernetes, K3s, kind, EKS, and AKS internals.",
+  "name": "Built to Orchestrate",
+  "description": "Interactive visual guide to Linux, Networking & Load Balancing, Containers & Kubernetes (Docker, Podman, containerd, K3s, kind, EKS, AKS), and Production Security.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

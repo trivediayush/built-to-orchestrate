@@ -43,7 +43,7 @@ export function SearchModal({ isOpen, onClose, onSelectHit }: SearchModalProps) 
       role="dialog"
       aria-modal="true"
       aria-label="Search Built to Orchestrate curriculum"
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-[var(--color-ink)]/45 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-black/55 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div

@@ -15,10 +15,10 @@ export function StepTimeline({
   return (
     <section
       aria-label="Lesson steps"
-      className="card-paper rounded-2xl px-4 py-3.5"
+      className="card-paper rounded-2xl px-3.5 py-2.5 shrink-0"
     >
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-ink-muted)]">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[11px] font-bold tracking-wide text-[var(--color-ink-muted)]">
           In this lesson
         </span>
         <span className="text-xs font-mono font-semibold tabular-nums text-[var(--color-ink-body)]">
@@ -26,18 +26,18 @@ export function StepTimeline({
         </span>
       </div>
 
-      <ol className="relative flex items-start justify-between gap-2 overflow-x-auto pb-1">
+      <ol className="relative flex items-start justify-between gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
         {steps.map((step, idx) => {
           const isCurrent = idx === currentStepIndex;
           const isCompleted = idx < currentStepIndex;
 
           return (
-            <li key={step.id} className="relative flex-1 min-w-[78px] flex flex-col items-center">
+            <li key={step.id} className="relative flex-1 min-w-[68px] flex flex-col items-center">
               {/* Connecting line to next step */}
               {idx < steps.length - 1 && (
                 <span
                   aria-hidden="true"
-                  className={`hidden sm:block absolute top-4 left-[55%] right-[-45%] h-[2px] ${
+                  className={`hidden sm:block absolute top-3.5 left-[55%] right-[-45%] h-[2px] ${
                     isCompleted ? 'bg-[var(--color-confirm)]' : 'bg-[var(--color-sand-strong)]'
                   }`}
                 />
@@ -47,12 +47,12 @@ export function StepTimeline({
                 type="button"
                 onClick={() => onSelectStep(idx)}
                 aria-current={isCurrent ? 'step' : undefined}
-                className="group relative z-10 flex flex-col items-center gap-1.5 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-plum)] rounded-lg p-0.5"
+                className="group relative z-10 flex flex-col items-center gap-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-plum)] rounded-lg p-0.5"
               >
                 <span
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono font-bold transition-all ${
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-bold transition-all ${
                     isCurrent
-                      ? 'bg-[var(--color-marigold)] text-[var(--color-ink)] border-2 border-[var(--color-ink)] shadow-[0_2px_0_var(--color-ink)] scale-105'
+                      ? 'bg-[var(--color-marigold)] text-[#1f120a] border-2 border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)] scale-105'
                       : isCompleted
                       ? 'bg-[var(--color-confirm-soft)] text-[var(--color-confirm)] border-[1.5px] border-[var(--color-confirm)]'
                       : 'bg-[var(--color-paper)] text-[var(--color-ink-muted)] border-[1.5px] border-[var(--color-sand-strong)] group-hover:border-[var(--color-ink)] group-hover:text-[var(--color-ink)]'
@@ -65,7 +65,7 @@ export function StepTimeline({
                   )}
                 </span>
                 <span
-                  className={`text-[11px] leading-tight max-w-[92px] ${
+                  className={`text-[11px] leading-tight max-w-[92px] line-clamp-2 ${
                     isCurrent
                       ? 'font-bold text-[var(--color-ink)]'
                       : 'font-medium text-[var(--color-ink-muted)] group-hover:text-[var(--color-ink)]'

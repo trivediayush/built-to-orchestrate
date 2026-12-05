@@ -184,9 +184,9 @@ export function CourseSidebar({
                           type="button"
                           onClick={() => onSelectLesson(lesson.id)}
                           aria-current={isActive ? 'page' : undefined}
-                          className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-[13px] transition-all focus-visible:outline-2 focus-visible:outline-[var(--color-plum)] ${
+                          className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-[13px] transition-all focus-visible:outline-2 focus-visible:outline-[var(--color-plum)] ${
                             isActive
-                              ? 'bg-[var(--color-marigold-soft)] text-[var(--color-ink)] font-semibold border-[1.5px] border-[var(--color-ink)] shadow-[0_2px_0_var(--color-ink)]'
+                              ? 'bg-[var(--color-marigold-soft)] text-[var(--color-ink)] font-semibold border-[1.5px] border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
                               : 'text-[var(--color-ink-body)] hover:bg-[var(--color-cream)] font-medium border-[1.5px] border-transparent'
                           }`}
                         >

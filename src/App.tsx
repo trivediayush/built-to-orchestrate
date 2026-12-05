@@ -20,7 +20,20 @@ import { ClusterLabView } from './components/ClusterLabView';
 import { CheatsheetsView } from './components/CheatsheetsView';
 import { SearchModal } from './components/SearchModal';
 
-const STORAGE_PROGRESS_KEY = 'kubeatlas_completed_lessons_v1';
+const STORAGE_PROGRESS_KEY = 'bto_completed_lessons_v1';
+const STORAGE_THEME_KEY = 'bto_theme_v1';
+
+type ThemeMode = 'light' | 'dark';
+
+function loadInitialTheme(): ThemeMode {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_THEME_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Ignore storage access errors
+  }
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+}
 
 function loadCompletedLessons(): Set<string> {
   try {
@@ -39,6 +52,7 @@ export default function App() {
     []
   );
 
+  const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [activeView, setActiveView] = useState<AppView>('learn');
   const [activeLessonId, setActiveLessonId] = useState<string>(initialRoute.lessonId);
   const [stepIndex, setStepIndex] = useState<number>(initialRoute.stepIndex);
@@ -57,6 +71,29 @@ export default function App() {
   const [completedLessonIds, setCompletedLessonIds] = useState<Set<string>>(() =>
     loadCompletedLessons()
   );
+
+  // Sync dark/light theme class, localStorage, and theme-color meta tag
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      window.localStorage.setItem(STORAGE_THEME_KEY, theme);
+    } catch {
+      // Ignore storage quota errors
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#160f0b' : '#fdf6e9');
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   const activeLesson = LESSON_MAP[activeLessonId] ?? ALL_LESSONS[0];
   const activeModule =
@@ -132,7 +169,7 @@ export default function App() {
     }
   }, [activeLesson, clampedStepIndex]);
 
-  // Linear Auto-Play stepper (advances smoothly through the lesson steps)
+  // Linear Auto-Play stepper
   useEffect(() => {
     if (!isAutoPlaying || isPaused || activeView !== 'learn') return;
     if (clampedStepIndex >= activeLesson.steps.length - 1) {
@@ -261,12 +298,18 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--color-canvas)] text-[var(--color-ink)]">
+    <div
+      className={`min-h-screen flex flex-col bg-[var(--color-canvas)] text-[var(--color-ink)] ${
+        activeView === 'learn' ? 'xl:h-dvh xl:overflow-hidden' : ''
+      }`}
+    >
       <TopBar
         activeView={activeView}
         onSelectView={setActiveView}
         onOpenSearch={() => setIsSearchOpen(true)}
         onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
       {/* Mobile Curriculum Slide-Over Drawer */}
@@ -275,7 +318,7 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-label="Course curriculum drawer"
-          className="fixed inset-0 z-40 lg:hidden flex bg-[var(--color-ink)]/45"
+          className="fixed inset-0 z-40 lg:hidden flex bg-black/55"
           onClick={() => setMobileMenuOpen(false)}
         >
           <div
@@ -283,14 +326,14 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-sand-strong)]">
-              <span className="font-[var(--font-display)] font-bold text-sm">
+              <span className="font-[var(--font-display)] font-bold text-sm text-[var(--color-ink)]">
                 Built to Orchestrate
               </span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close curriculum menu"
-                className="p-1.5 rounded-lg hover:bg-[var(--color-cream)]"
+                className="p-1.5 rounded-lg hover:bg-[var(--color-cream)] text-[var(--color-ink)]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -310,11 +353,11 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Active View */}
+      {/* Main Active View: Learn (100% Viewport-Fit Desktop Workspace) */}
       {activeView === 'learn' && (
-        <div className="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)_354px]">
+        <div className="flex-1 min-h-0 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_364px] xl:overflow-hidden">
           {/* Column 1: Course Curriculum Sidebar (Desktop) */}
-          <div className="hidden lg:block sticky top-15 h-[calc(100vh-3.75rem)]">
+          <div className="hidden lg:block lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] xl:static xl:h-full xl:min-h-0 xl:overflow-hidden">
             <CourseSidebar
               modules={COURSE_MODULES}
               lessonMap={LESSON_MAP}
@@ -325,12 +368,12 @@ export default function App() {
             />
           </div>
 
-          {/* Column 2: Main Isometric Stage & Step Timeline */}
-          <main className="px-4 sm:px-6 py-5 space-y-4 min-w-0">
-            {/* Lesson Header + Clean Unboxed Metadata + Share Link */}
-            <header className="space-y-1.5">
+          {/* Column 2: Main Isometric Stage & Step Timeline (Fits cleanly within 100% screen height on xl) */}
+          <main className="px-3.5 sm:px-5 py-3 flex flex-col gap-2.5 min-w-0 xl:h-full xl:min-h-0 xl:overflow-hidden">
+            {/* Compact Lesson Header + Unboxed Metadata + Share Link */}
+            <header className="space-y-1 shrink-0">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--color-ink-muted)]">
-                <span>
+                <span className="truncate">
                   <span className="font-semibold text-[var(--color-plum-deep)]">
                     {activeModule.sectionLabel}
                   </span>{' '}
@@ -338,11 +381,10 @@ export default function App() {
                   {Math.max(1, activeModule.lessonIds.indexOf(activeLesson.id) + 1)} of{' '}
                   {activeModule.lessonIds.length}
                 </span>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5 shrink-0">
                   <span className="tabular-nums">
                     {activeLesson.durationMin} min · {activeLesson.level}
-                    {activeLesson.examTag ? ` · ${activeLesson.examTag}` : ''} ·{' '}
-                    {activeLesson.steps.length} steps
+                    {activeLesson.examTag ? ` · ${activeLesson.examTag}` : ''}
                   </span>
                   <button
                     type="button"
@@ -357,28 +399,28 @@ export default function App() {
                     {shareLinkCopied ? (
                       <>
                         <Check className="w-3 h-3" aria-hidden="true" />
-                        Link Copied
+                        Copied
                       </>
                     ) : (
                       <>
                         <Link2 className="w-3 h-3" aria-hidden="true" />
-                        Share Step
+                        Share
                       </>
                     )}
                   </button>
                 </div>
               </div>
 
-              <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[var(--color-ink)]">
+              <h1 className="text-xl sm:text-[23px] font-bold tracking-tight leading-tight text-[var(--color-ink)]">
                 {activeLesson.title}
               </h1>
-              <p className="text-sm text-[var(--color-ink-body)]">
+              <p className="text-[13.5px] leading-snug text-[var(--color-ink-body)]">
                 {activeLesson.subtitle}
               </p>
             </header>
 
             {/* Runtime / Kubernetes Distribution Switcher */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)] shrink-0">
               <span className="text-xs font-semibold text-[var(--color-ink-body)]">
                 Inspect Internals On:
               </span>
@@ -397,9 +439,9 @@ export default function App() {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setSelectedPlatform(pid)}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
                         active
-                          ? 'bg-[var(--color-marigold)] text-[var(--color-ink)] border-[1.5px] border-[var(--color-ink)] shadow-[0_2px_0_var(--color-ink)]'
+                          ? 'bg-[var(--color-marigold)] text-[#1f120a] border-[1.5px] border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
                           : 'text-[var(--color-ink-body)] hover:bg-[var(--color-paper)] hover:text-[var(--color-ink)]'
                       }`}
                     >
@@ -425,6 +467,11 @@ export default function App() {
               }}
               onToggleAutoPlay={handleToggleAutoPlay}
               onReplay={handleReplay}
+              onPrevStep={handlePrevStep}
+              onNextStep={handleNextStep}
+              canPrevStep={clampedStepIndex > 0}
+              canNextStep={clampedStepIndex < activeLesson.steps.length - 1 || Boolean(nextLesson)}
+              stepCaption={`${activeLesson.title} — Step ${clampedStepIndex + 1}/${activeLesson.steps.length}: ${currentStep.shortLabel}`}
             />
 
             {/* Bottom Numbered Step Timeline */}
@@ -438,8 +485,8 @@ export default function App() {
             />
           </main>
 
-          {/* Column 3: Step Explanation + You'll Learn Checklist */}
-          <div className="px-4 sm:px-6 lg:pl-0 lg:pr-5 py-5 border-t lg:border-t-0 lg:border-l-[1.5px] border-[var(--color-sand-strong)] bg-[var(--color-canvas)]">
+          {/* Column 3: Step Explanation + You'll Learn Checklist (Independent scroll on xl) */}
+          <div className="px-3.5 sm:px-5 xl:pl-4 xl:pr-4 py-3 border-t xl:border-t-0 xl:border-l-[1.5px] border-[var(--color-sand-strong)] bg-[var(--color-canvas)] lg:col-span-2 xl:col-span-1 xl:h-full xl:min-h-0 xl:overflow-y-auto">
             <StepInspector
               lesson={activeLesson}
               step={currentStep}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Play, RotateCcw } from 'lucide-react';
 import { PLATFORMS, PLATFORM_MAP } from '../data/platforms';
 import type { NodeAccent, PlatformId, PlatformProfile } from '../types/course';
+import { AdSlot } from './AdSlot';
 
 interface PlatformCompareViewProps {
   initialLeft?: PlatformId;
@@ -17,15 +18,15 @@ const PRESET_PAIRS: Array<{ label: string; left: PlatformId; right: PlatformId }
   { label: 'Docker vs containerd', left: 'docker', right: 'containerd' },
 ];
 
-const LAYER_STYLES: Record<NodeAccent, { bg: string; border: string; text: string }> = {
-  marigold: { bg: '#FFF0D1', border: '#D97706', text: '#24160F' },
-  tangerine: { bg: '#FFE2CE', border: '#EA6A1F', text: '#24160F' },
-  plum: { bg: '#EFE5FF', border: '#7C3AED', text: '#24160F' },
-  orchid: { bg: '#FCE2F0', border: '#BE1872', text: '#24160F' },
-  saffron: { bg: '#FFF4C4', border: '#CA8A04', text: '#24160F' },
-  cream: { bg: '#F6ECDB', border: '#B08968', text: '#24160F' },
-  confirm: { bg: '#DCFCE7', border: '#15803D', text: '#14532D' },
-  alert: { bg: '#FEE2E2', border: '#DC2626', text: '#7F1D1D' },
+const LAYER_STYLES: Record<NodeAccent, { bg: string; border: string }> = {
+  marigold: { bg: 'var(--color-marigold-soft)', border: 'var(--color-marigold)' },
+  tangerine: { bg: 'var(--color-tangerine-soft)', border: 'var(--color-tangerine)' },
+  plum: { bg: 'var(--color-plum-soft)', border: 'var(--color-plum)' },
+  orchid: { bg: 'var(--color-orchid-soft)', border: 'var(--color-orchid)' },
+  saffron: { bg: 'var(--color-saffron-soft)', border: 'var(--color-saffron)' },
+  cream: { bg: 'var(--color-cream)', border: 'var(--color-sand-strong)' },
+  confirm: { bg: 'var(--color-confirm-soft)', border: 'var(--color-confirm)' },
+  alert: { bg: 'var(--color-alert-soft)', border: 'var(--color-alert)' },
 };
 
 function ArchitectureStackCard({
@@ -78,11 +79,11 @@ function ArchitectureStackCard({
                 key={layer.name}
                 style={{
                   backgroundColor: style.bg,
-                  borderColor: isHighlighted ? '#24160F' : style.border,
+                  borderColor: isHighlighted ? 'var(--color-btn-border)' : style.border,
                 }}
                 className={`px-3.5 py-2.5 rounded-xl border-[1.5px] transition-all duration-200 ${
                   isHighlighted
-                    ? 'translate-x-1 shadow-[0_3px_0_#24160F] ring-2 ring-[var(--color-marigold)]'
+                    ? 'translate-x-1 shadow-[0_3px_0_var(--color-btn-shadow)] ring-2 ring-[var(--color-marigold)]'
                     : ''
                 }`}
               >
@@ -185,7 +186,7 @@ export function PlatformCompareView({
           <button
             type="button"
             onClick={startTrace}
-            className="tactile-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--color-marigold)] text-xs font-bold text-[var(--color-ink)] whitespace-nowrap"
+            className="tactile-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--color-marigold)] text-xs font-bold text-[#1f120a] whitespace-nowrap"
           >
             <Play className="w-3.5 h-3.5" aria-hidden="true" />
             {isTracing ? 'Tracing Execution…' : 'Trace Workload Flow'}
@@ -217,7 +218,7 @@ export function PlatformCompareView({
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[var(--color-plum)] text-[var(--color-paper)]'
+                    ? 'bg-[#7c3aed] text-white'
                     : 'bg-[var(--color-cream)] text-[var(--color-ink-body)] hover:bg-[var(--color-sand)]'
                 }`}
               >
@@ -237,7 +238,7 @@ export function PlatformCompareView({
                 resetTrace();
               }}
               aria-label="Select left platform to compare"
-              className="px-2.5 py-1.5 rounded-lg bg-[var(--color-paper)] border-[1.5px] border-[var(--color-ink)] text-xs font-bold text-[var(--color-ink)]"
+              className="px-2.5 py-1.5 rounded-lg bg-[var(--color-paper)] border-[1.5px] border-[var(--color-btn-border)] text-xs font-bold text-[var(--color-ink)]"
             >
               {PLATFORMS.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -256,7 +257,7 @@ export function PlatformCompareView({
                 resetTrace();
               }}
               aria-label="Select right platform to compare"
-              className="px-2.5 py-1.5 rounded-lg bg-[var(--color-paper)] border-[1.5px] border-[var(--color-ink)] text-xs font-bold text-[var(--color-ink)]"
+              className="px-2.5 py-1.5 rounded-lg bg-[var(--color-paper)] border-[1.5px] border-[var(--color-btn-border)] text-xs font-bold text-[var(--color-ink)]"
             >
               {PLATFORMS.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -312,6 +313,8 @@ export function PlatformCompareView({
           </table>
         </div>
       </div>
+
+      <AdSlot label="Sponsored · Supports Free Open-Source Hosting" />
     </main>
   );
 }

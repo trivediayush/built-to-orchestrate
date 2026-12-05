@@ -15,7 +15,8 @@ Built to Orchestrate takes engineers strictly from **Beginner to Production-Read
   1. **Cluster Orchestrator**: Scale workloads, trigger v1 → v2 rolling updates, inject `OOMKilled` / `CrashLoopBackOff` faults, and take worker nodes offline to observe real reconciliation.
   2. **Load Balancer Simulator**: Dispatch live requests and bursts across **Round Robin, Smooth Weighted RR, Least Connections, and Consistent Hashing** with live backend health-probe failover.
 - **CLI Cheatsheets & 15 Scenario Questions** — Copy real production commands across Linux, Networking, Load Balancing, Docker, Podman, and Kubernetes, deep-link directly to any step (`#/lesson-id/step`), and check mastery interactively.
-- **100% Static Open-Source Deployment** — Zero backend required; deploys effortlessly on GitHub Pages, Vercel, Netlify, or Cloudflare Pages.
+- **Vibrant Light & Dark Themes + Fullscreen Stage** — Switch seamlessly between warm editorial Light Mode and espresso Dark Mode, expand any diagram fullscreen, and read cleanly on desktop or mobile.
+- **100% Static Open-Source Deployment** — Zero backend required; deploys effortlessly on Vercel, Cloudflare Pages, or GitHub Pages. See [OPEN_SOURCE_LAUNCH_GUIDE.md](./OPEN_SOURCE_LAUNCH_GUIDE.md) for deployment steps and community launch instructions.
 
 ---
 
@@ -43,15 +44,22 @@ Built to Orchestrate takes engineers strictly from **Beginner to Production-Read
 ## Quick Start
 
 ```bash
+git clone https://github.com/trivediayush/built-to-orchestrate.git
+cd built-to-orchestrate
 npm install
 npm run dev
-npx tsx --test src/logic/courseEngine.test.ts src/logic/clusterSimulator.test.ts src/logic/loadBalancerSimulator.test.ts
+npx tsx --test src/logic/courseEngine.test.ts src/logic/clusterSimulator.test.ts src/logic/loadBalancerSimulator.test.ts src/logic/adsenseConfig.test.ts
 npm run lint
 npm run build
 ```
 
 ---
 
-## Contributing & License
+## Maintainer, Launch & License
 
-Contributions are welcome! See [CONTRIBUTING.md](./CONTRIBUTING.md). Released under the [MIT License](./LICENSE).
+- **Created & Maintained by**: **Ayush Trivedi** ([@trivediayush](https://github.com/trivediayush))
+- **Repository**: [github.com/trivediayush/built-to-orchestrate](https://github.com/trivediayush/built-to-orchestrate)
+- **Open-Source Launch & LinkedIn Playbook**: [OPEN_SOURCE_LAUNCH_GUIDE.md](./OPEN_SOURCE_LAUNCH_GUIDE.md)
+- **Security Policy**: [SECURITY.md](./SECURITY.md)
+- **Contributing**: [CONTRIBUTING.md](./CONTRIBUTING.md)
+- **License**: Released under the [MIT License](./LICENSE) © 2026 Ayush Trivedi

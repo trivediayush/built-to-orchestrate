@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, Copy, HelpCircle } from 'lucide-react';
 import { CHEATSHEET_GROUPS, QUIZ_QUESTIONS } from '../data/cheatsheets';
 import type { CheatsheetGroup } from '../types/course';
+import { AdSlot } from './AdSlot';
 
 type CategoryFilter = 'All' | CheatsheetGroup['category'];
 
@@ -68,7 +69,7 @@ export function CheatsheetsView() {
                 onClick={() => setCategory(cat)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   active
-                    ? 'bg-[var(--color-marigold)] text-[var(--color-ink)] border border-[var(--color-ink)]'
+                    ? 'bg-[var(--color-marigold)] text-[#1f120a] border border-[var(--color-btn-border)]'
                     : 'text-[var(--color-ink-body)] hover:text-[var(--color-ink)]'
                 }`}
               >
@@ -229,6 +230,8 @@ export function CheatsheetsView() {
           })}
         </div>
       </section>
+
+      <AdSlot label="Sponsored · Supports Free Open-Source Hosting" />
     </main>
   );
 }

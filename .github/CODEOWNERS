@@ -1,0 +1,17 @@
+# Built to Orchestrate — Repository Ownership & Mandatory PR Review Policy
+# Maintainer / Repository Owner: Ayush Trivedi (@trivediayush)
+#
+# When "Require review from Code Owners" is enabled in GitHub Branch Protection,
+# NO pull request can be merged until @trivediayush explicitly reviews and approves it.
+
+# Default owner for the entire repository
+* @trivediayush
+
+# Critical DevSecOps, build, dependency, and monetization files
+/.github/ @trivediayush
+/package.json @trivediayush
+/package-lock.json @trivediayush
+/vite.config.ts @trivediayush
+/index.html @trivediayush
+/public/ads.txt @trivediayush
+/SECURITY.md @trivediayush

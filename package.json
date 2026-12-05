@@ -1,7 +1,22 @@
 {
-  "name": "react-example",
+  "name": "built-to-orchestrate",
+  "description": "Interactive visual learning platform for Linux, Networking, Load Balancing, Containers, Kubernetes (CKA & CKS), and Production Security.",
+  "author": {
+    "name": "Ayush Trivedi",
+    "email": "ayushtrivedi415@gmail.com",
+    "url": "https://github.com/trivediayush"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/trivediayush/built-to-orchestrate.git"
+  },
+  "homepage": "https://github.com/trivediayush/built-to-orchestrate#readme",
+  "bugs": {
+    "url": "https://github.com/trivediayush/built-to-orchestrate/issues"
+  },
+  "license": "MIT",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",

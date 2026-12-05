@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Bricolage Grotesque", system-ui, sans-serif;
@@ -6,34 +7,34 @@
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Warm Vibrant Light Editorial Palette — Zero Neon, Zero Blue, Zero Grey */
-  --color-canvas: #fdf7ec;
+  --color-canvas: #fdf6e9;
   --color-paper: #fffdf8;
-  --color-cream: #f6ecdb;
-  --color-sand: #ead8bf;
-  --color-sand-strong: #d8be9a;
+  --color-cream: #f6e9d2;
+  --color-sand: #ead5b5;
+  --color-sand-strong: #d4b487;
 
-  --color-ink: #24160f;
-  --color-ink-body: #4d3529;
-  --color-ink-muted: #7c5c4b;
+  --color-ink: #1f120a;
+  --color-ink-body: #442d20;
+  --color-ink-muted: #755340;
 
   /* Vibrant Non-Blue, Non-Green, Non-Red Accents */
   --color-marigold: #f59e0b;
-  --color-marigold-soft: #ffedd0;
+  --color-marigold-soft: #ffebc2;
   --color-marigold-deep: #b45309;
 
-  --color-tangerine: #ea6a1f;
-  --color-tangerine-soft: #ffe2ce;
+  --color-tangerine: #ea580c;
+  --color-tangerine-soft: #ffdfd0;
 
   --color-plum: #7c3aed;
-  --color-plum-soft: #efe5ff;
+  --color-plum-soft: #efe4ff;
   --color-plum-deep: #5b21b6;
 
-  --color-orchid: #be1872;
-  --color-orchid-soft: #fde2f0;
-  --color-orchid-deep: #911056;
+  --color-orchid: #c01874;
+  --color-orchid-soft: #fde0f0;
+  --color-orchid-deep: #8f1055;
 
-  --color-saffron: #d98200;
-  --color-saffron-soft: #fff2c2;
+  --color-saffron: #d97706;
+  --color-saffron-soft: #fef0b8;
 
   /* Strictly Semantic: Confirmation Green ONLY */
   --color-confirm: #15803d;
@@ -46,6 +47,90 @@
   --color-alert-border: #fca5a5;
 }
 
+:root {
+  color-scheme: light;
+  --color-btn-border: #1f120a;
+  --color-btn-shadow: #1f120a;
+  --color-card-shadow: rgba(31, 18, 10, 0.07);
+  --color-on-marigold: #1f120a;
+
+  /* SVG Isometric Stage Light Tokens */
+  --iso-grid: #ead5b5;
+  --iso-halo: #fffdf8;
+  --iso-node-stroke: #1f120a;
+  --iso-label-sub: #543829;
+  --iso-edge-label-bg: #fffdf8;
+  --iso-edge-label-border: #d4b487;
+  --iso-edge-label-text: #442d20;
+  --iso-callout-bg: #fffdf8;
+  --iso-callout-border: #1f120a;
+  --iso-callout-text: #1f120a;
+  --iso-shadow-color: #1f120a;
+  --iso-shadow-opacity: 0.11;
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Warm Vibrant Espresso Dark Palette — Zero Neon, Zero Blue, Zero Grey */
+  --color-canvas: #160f0b;
+  --color-paper: #221712;
+  --color-cream: #2d1f18;
+  --color-sand: #442f23;
+  --color-sand-strong: #634533;
+
+  --color-ink: #fdf4e7;
+  --color-ink-body: #e3ceb9;
+  --color-ink-muted: #b89a84;
+
+  --color-marigold: #f59e0b;
+  --color-marigold-soft: #42290a;
+  --color-marigold-deep: #fbbf24;
+
+  --color-tangerine: #fb7e2e;
+  --color-tangerine-soft: #431d0c;
+
+  --color-plum: #9d6bff;
+  --color-plum-soft: #2e1b4d;
+  --color-plum-deep: #d4b8ff;
+
+  --color-orchid: #f0529e;
+  --color-orchid-soft: #42142d;
+  --color-orchid-deep: #f9a8d4;
+
+  --color-saffron: #f5b301;
+  --color-saffron-soft: #3d2c07;
+
+  /* Strictly Semantic: Confirmation Green ONLY */
+  --color-confirm: #4ade80;
+  --color-confirm-soft: #102e1c;
+  --color-confirm-border: #22c55e;
+
+  /* Strictly Semantic: Pod Error / Alert Red ONLY */
+  --color-alert: #f87171;
+  --color-alert-soft: #3d1414;
+  --color-alert-border: #ef4444;
+
+  --color-btn-border: #8a644b;
+  --color-btn-shadow: #090503;
+  --color-card-shadow: rgba(0, 0, 0, 0.38);
+  --color-on-marigold: #1f120a;
+
+  /* SVG Isometric Stage Dark Tokens */
+  --iso-grid: #3c291f;
+  --iso-halo: #221712;
+  --iso-node-stroke: #120b07;
+  --iso-label-sub: #dfc9b4;
+  --iso-edge-label-bg: #2d1f18;
+  --iso-edge-label-border: #6b4b38;
+  --iso-edge-label-text: #f7e9d6;
+  --iso-callout-bg: #2d1f18;
+  --iso-callout-border: #f59e0b;
+  --iso-callout-text: #fdf4e7;
+  --iso-shadow-color: #050302;
+  --iso-shadow-opacity: 0.42;
+}
+
 @layer base {
   html {
     background-color: var(--color-canvas);
@@ -53,6 +138,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
 
   body {
@@ -60,6 +146,12 @@
     min-height: 100vh;
     background-color: var(--color-canvas);
     color: var(--color-ink);
+    overflow-x: clip;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  .dark body {
+    letter-spacing: 0.005em;
   }
 
   h1, h2, h3, h4 {
@@ -75,31 +167,40 @@
 .card-paper {
   background-color: var(--color-paper);
   border: 1.5px solid var(--color-sand-strong);
-  box-shadow: 0 2px 0 rgba(36, 22, 15, 0.06);
+  box-shadow: 0 2px 0 var(--color-card-shadow);
 }
 
 .tactile-btn {
-  border: 1.5px solid var(--color-ink);
-  box-shadow: 0 2px 0 var(--color-ink);
+  border: 1.5px solid var(--color-btn-border);
+  box-shadow: 0 2px 0 var(--color-btn-shadow);
   transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 140ms ease;
+    background-color 140ms ease,
+    border-color 140ms ease;
 }
 
 .tactile-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 3px 0 var(--color-ink);
+  box-shadow: 0 3px 0 var(--color-btn-shadow);
 }
 
 .tactile-btn:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--color-ink);
+  box-shadow: 0 1px 0 var(--color-btn-shadow);
 }
 
 .tactile-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
   box-shadow: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 ::-webkit-scrollbar {

@@ -161,7 +161,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
             onClick={() => setLabMode('cluster')}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
               labMode === 'cluster'
-                ? 'bg-[var(--color-marigold)] text-[var(--color-ink)] border border-[var(--color-ink)] shadow-[0_2px_0_var(--color-ink)]'
+                ? 'bg-[var(--color-marigold)] text-[#1f120a] border border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
                 : 'text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
             }`}
           >
@@ -175,7 +175,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
             onClick={() => setLabMode('load-balancer')}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
               labMode === 'load-balancer'
-                ? 'bg-[var(--color-plum)] text-white border border-[var(--color-ink)] shadow-[0_2px_0_var(--color-ink)]'
+                ? 'bg-[#7c3aed] text-white border border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
                 : 'text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
             }`}
           >
@@ -209,7 +209,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                     onClick={() => handleSwitchPlatform(p.id)}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                       active
-                        ? 'bg-[var(--color-marigold)] text-[var(--color-ink)] border border-[var(--color-ink)] shadow-[0_2px_0_var(--color-ink)]'
+                        ? 'bg-[var(--color-marigold)] text-[#1f120a] border border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
                         : 'text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
                     }`}
                   >
@@ -233,7 +233,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                   onClick={() => setSim((s) => scaleCluster(s, s.desiredReplicas - 1))}
                   disabled={sim.desiredReplicas <= 1}
                   aria-label="Scale down replicas"
-                  className="p-1 rounded-md bg-[var(--color-paper)] border border-[var(--color-ink)] disabled:opacity-40"
+                  className="p-1 rounded-md bg-[var(--color-paper)] border border-[var(--color-btn-border)] text-[var(--color-ink)] disabled:opacity-40"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
@@ -248,7 +248,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                   onClick={() => setSim((s) => scaleCluster(s, s.desiredReplicas + 1))}
                   disabled={sim.desiredReplicas >= 6}
                   aria-label="Scale up replicas"
-                  className="p-1 rounded-md bg-[var(--color-paper)] border border-[var(--color-ink)] disabled:opacity-40"
+                  className="p-1 rounded-md bg-[var(--color-paper)] border border-[var(--color-btn-border)] text-[var(--color-ink)] disabled:opacity-40"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
@@ -301,7 +301,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
               <button
                 type="button"
                 onClick={() => setSim((s) => reconcileCluster(s))}
-                className="tactile-btn px-3 py-1.5 rounded-lg bg-[var(--color-marigold)] text-xs font-bold text-[var(--color-ink)] whitespace-nowrap"
+                className="tactile-btn px-3 py-1.5 rounded-lg bg-[var(--color-marigold)] text-xs font-bold text-[#1f120a] whitespace-nowrap"
               >
                 Step Loop
               </button>
@@ -594,7 +594,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                       aria-pressed={active}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
                         active
-                          ? 'bg-[var(--color-marigold)] text-[var(--color-ink)] border border-[var(--color-ink)] shadow-[0_2px_0_var(--color-ink)]'
+                          ? 'bg-[var(--color-marigold)] text-[#1f120a] border border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
                           : 'text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
                       }`}
                     >
@@ -630,7 +630,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                       )
                     )
                   }
-                  className="tactile-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--color-marigold)] text-xs font-bold text-[var(--color-ink)] whitespace-nowrap"
+                  className="tactile-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--color-marigold)] text-xs font-bold text-[#1f120a] whitespace-nowrap"
                 >
                   <Send className="w-3.5 h-3.5" aria-hidden="true" />
                   Send +1 Request
@@ -764,7 +764,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                         !backend.healthy
                           ? 'bg-[var(--color-alert-soft)]/55 border-[var(--color-alert)]'
                           : isLastHit
-                          ? 'bg-[var(--color-marigold-soft)]/50 border-[var(--color-ink)] shadow-[0_3px_0_var(--color-ink)]'
+                          ? 'bg-[var(--color-marigold-soft)]/55 border-[var(--color-btn-border)] shadow-[0_3px_0_var(--color-btn-shadow)]'
                           : ''
                       }`}
                     >
@@ -776,7 +776,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                           <h3 className="text-base font-bold text-[var(--color-ink)] mt-0.5 flex items-center gap-2">
                             {backend.name}
                             {isLastHit && backend.healthy && (
-                              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-marigold)] border border-[var(--color-ink)] text-[var(--color-ink)]">
+                              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-marigold)] border border-[var(--color-btn-border)] text-[#1f120a]">
                                 LAST HIT
                               </span>
                             )}
@@ -812,7 +812,9 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                             className="h-full transition-all duration-300 rounded-full"
                             style={{
                               width: `${barWidth}%`,
-                              backgroundColor: backend.healthy ? '#EA6A1F' : '#DC2626',
+                              backgroundColor: backend.healthy
+                                ? 'var(--color-tangerine)'
+                                : 'var(--color-alert)',
                             }}
                           />
                         </div>
@@ -833,7 +835,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                             }
                             disabled={backend.weight <= 1}
                             aria-label={`Decrease weight for ${backend.name}`}
-                            className="p-0.5 rounded bg-[var(--color-paper)] border border-[var(--color-ink)] disabled:opacity-35"
+                            className="p-0.5 rounded bg-[var(--color-paper)] border border-[var(--color-btn-border)] text-[var(--color-ink)] disabled:opacity-35"
                           >
                             <Minus className="w-3 h-3" />
                           </button>
@@ -849,7 +851,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                             }
                             disabled={backend.weight >= 5}
                             aria-label={`Increase weight for ${backend.name}`}
-                            className="p-0.5 rounded bg-[var(--color-paper)] border border-[var(--color-ink)] disabled:opacity-35"
+                            className="p-0.5 rounded bg-[var(--color-paper)] border border-[var(--color-btn-border)] text-[var(--color-ink)] disabled:opacity-35"
                           >
                             <Plus className="w-3 h-3" />
                           </button>

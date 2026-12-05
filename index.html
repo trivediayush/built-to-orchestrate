@@ -8,8 +8,18 @@
       name="description"
       content="Master Linux, Networking & Load Balancing, Containers & Kubernetes (CKA + CKS, Docker, Podman, K3s, kind, EKS, AKS), and Production Security through 65 sequential interactive linear lessons and live labs."
     />
-    <meta name="theme-color" content="#fdf7ec" />
+    <meta name="theme-color" content="#fdf6e9" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('bto_theme_v1');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- OpenGraph Social Card -->
     <meta property="og:type" content="website" />
@@ -43,6 +53,11 @@
         "applicationCategory": "EducationalApplication",
         "operatingSystem": "All",
         "description": "Open-source interactive visual learning platform covering Linux, Networking & Load Balancing, Containers & Kubernetes (CKA & CKS), and Production Security across 65 strictly sequential Beginner-to-Advanced linear lessons and live simulators.",
+        "author": {
+          "@type": "Person",
+          "name": "Ayush Trivedi",
+          "url": "https://github.com/trivediayush"
+        },
         "offers": {
           "@type": "Offer",
           "price": "0",

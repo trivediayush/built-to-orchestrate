@@ -181,13 +181,13 @@ export function StepInspector({
         </div>
 
         {/* Navigation Controls */}
-        <div className="pt-2 space-y-2.5 border-t border-[var(--color-sand)]">
-          <div className="flex items-center gap-2.5">
+        <div className="pt-2.5 space-y-2 border-t border-[var(--color-sand)]">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onPrevStep}
               disabled={isFirst}
-              className="tactile-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--color-paper)] text-xs font-bold text-[var(--color-ink)] whitespace-nowrap"
+              className="tactile-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--color-paper)] text-xs font-bold text-[var(--color-ink)] whitespace-nowrap"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               Back
@@ -196,7 +196,7 @@ export function StepInspector({
               type="button"
               onClick={onNextStep}
               disabled={isLast && !hasNextLesson}
-              className="tactile-btn flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--color-marigold)] text-xs font-bold text-[var(--color-ink)] whitespace-nowrap"
+              className="tactile-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--color-marigold)] text-xs font-bold text-[#1f120a] whitespace-nowrap min-w-0"
             >
               <span className="truncate">
                 {nextStep
