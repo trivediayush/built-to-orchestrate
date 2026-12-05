@@ -200,9 +200,9 @@ Don't just post once on launch day — turn the platform into a **4-week educati
 | Week | Post Format | Topic & Hook | Deep-Link Lesson |
 |------|-------------|--------------|------------------|
 | **Week 1** | 25s Video | Launch announcement — "I built an open-source visual platform for Linux, Networking & Kubernetes internals" | Home (`#/linux-kernel-syscalls/1`) |
-| **Week 2** | 6-Slide PDF Carousel | "Docker vs Podman vs containerd: What actually happens when you run `docker run`?" (Export clean screenshots of the Compare view!) | `#/docker-vs-podman-architecture/1` |
+| **Week 2** | 6-Slide PDF Carousel | "Docker vs Podman vs containerd: What actually happens when you run `docker run`?" (Export clean screenshots of the Compare view!) | `#/docker-vs-podman/1` |
 | **Week 3** | 20s Video | "Why Round Robin breaks under uneven latency — watching Least Connections & Consistent Hashing live" (Screen-record the Load Balancer Lab failing a node!) | Labs → Load Balancer Simulator |
-| **Week 4** | Text + Diagram Image | "Passing CKA & CKS by understanding what happens *under the hood* (etcd Raft, Scheduler scoring, NetworkPolicies & Falco eBPF)" | `#/control-plane-kubectl-apply/1` |
+| **Week 4** | Text + Diagram Image | "Passing CKA & CKS by understanding what happens *under the hood* (etcd Raft, Scheduler scoring, NetworkPolicies & Falco eBPF)" | `#/kubectl-apply-anatomy/1` |
 
 ### D. High-Leverage DevOps Engagement Habits
 - **Reply to every comment within the first 2 hours** — ask people what tooling they run in production (EKS vs AKS vs self-hosted K3s/kubeadm).

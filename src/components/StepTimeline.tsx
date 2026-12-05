@@ -26,13 +26,13 @@ export function StepTimeline({
         </span>
       </div>
 
-      <ol className="relative flex items-start justify-between gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <ol className="relative flex items-start justify-between gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
         {steps.map((step, idx) => {
           const isCurrent = idx === currentStepIndex;
           const isCompleted = idx < currentStepIndex;
 
           return (
-            <li key={step.id} className="relative flex-1 min-w-[68px] flex flex-col items-center">
+            <li key={step.id} className="relative flex-1 min-w-[52px] sm:min-w-[68px] flex flex-col items-center">
               {/* Connecting line to next step */}
               {idx < steps.length - 1 && (
                 <span
