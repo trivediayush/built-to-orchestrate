@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Play, RotateCcw } from 'lucide-react';
 import { PLATFORMS, PLATFORM_MAP } from '../data/platforms';
 import type { NodeAccent, PlatformId, PlatformProfile } from '../types/course';
-import { AdSlot } from './AdSlot';
 
 interface PlatformCompareViewProps {
   initialLeft?: PlatformId;
@@ -313,8 +312,6 @@ export function PlatformCompareView({
           </table>
         </div>
       </div>
-
-      <AdSlot label="Sponsored · Supports Free Open-Source Hosting" />
     </main>
   );
 }

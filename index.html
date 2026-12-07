@@ -3,13 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Built to Orchestrate — Visual Linux, Networking, Kubernetes &amp; Security Internals</title>
+    <title>Built to Orchestrate — Visual Linux, Docker &amp; K8s Guide</title>
     <meta
       name="description"
-      content="Master Linux, Networking & Load Balancing, Containers & Kubernetes (CKA + CKS, Docker, Podman, K3s, kind, EKS, AKS), and Production Security through 65 sequential interactive linear lessons and live labs."
+      content="Master Linux, Networking, Load Balancing, Docker, Podman, Kubernetes (CKA &amp; CKS), and Security through 65 interactive visual lessons and live labs."
+    />
+    <meta
+      name="keywords"
+      content="Kubernetes tutorial, CKA exam prep, CKS security, Linux kernel internals, Docker vs Podman, containerd, load balancing simulator, eBPF, DevOps learning, Built to Orchestrate"
+    />
+    <meta name="author" content="Ayush Trivedi" />
+    <meta name="application-name" content="Built to Orchestrate" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
     />
     <meta name="theme-color" content="#fdf6e9" />
+    <meta name="color-scheme" content="light dark" />
+
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+
     <script>
       (function () {
         try {
@@ -23,46 +38,141 @@
 
     <!-- OpenGraph Social Card -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="Built to Orchestrate" />
     <meta
       property="og:title"
-      content="Built to Orchestrate — Visual Linux, Networking, Kubernetes &amp; Security Internals"
+      content="Built to Orchestrate — Visual Linux, Docker &amp; K8s Guide"
     />
     <meta
       property="og:description"
-      content="Master Linux, Networking & Load Balancing, Containers & Kubernetes (CKA + CKS, Docker, Podman, K3s, kind, EKS, AKS), and Production Security through 65 sequential interactive linear lessons and live labs."
+      content="Master Linux, Networking, Load Balancing, Docker, Podman, Kubernetes (CKA &amp; CKS), and Security through 65 interactive visual lessons and live labs."
+    />
+    <meta property="og:image" content="/og-card.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Built to Orchestrate isometric diagram preview showing Linux Kernel, Docker OCI containers, and Kubernetes CKA/CKS architecture"
     />
 
     <!-- Twitter / X Social Card -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@trivediayush" />
     <meta
       name="twitter:title"
-      content="Built to Orchestrate — Visual Linux, Networking, Kubernetes &amp; Security Internals"
+      content="Built to Orchestrate — Visual Linux, Docker &amp; K8s Guide"
     />
     <meta
       name="twitter:description"
-      content="Master Linux, Networking & Load Balancing, Containers & Kubernetes (CKA + CKS, Docker, Podman, K3s, kind, EKS, AKS), and Production Security through 65 sequential interactive linear lessons and live labs."
+      content="Master Linux, Networking, Load Balancing, Docker, Podman, Kubernetes (CKA &amp; CKS), and Security through 65 interactive visual lessons and live labs."
+    />
+    <meta name="twitter:image" content="/og-card.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Built to Orchestrate isometric diagram preview showing Linux Kernel, Docker OCI containers, and Kubernetes CKA/CKS architecture"
     />
 
-    <!-- Schema.org Structured Data (JSON-LD) -->
+    <!-- Rich Schema.org Structured Data (@graph: WebSite, WebApplication, Course, FAQPage) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Built to Orchestrate",
-        "applicationCategory": "EducationalApplication",
-        "operatingSystem": "All",
-        "description": "Open-source interactive visual learning platform covering Linux, Networking & Load Balancing, Containers & Kubernetes (CKA & CKS), and Production Security across 65 strictly sequential Beginner-to-Advanced linear lessons and live simulators.",
-        "author": {
-          "@type": "Person",
-          "name": "Ayush Trivedi",
-          "url": "https://github.com/trivediayush"
-        },
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        }
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "Built to Orchestrate",
+            "alternateName": "BTO Visual Systems Curriculum",
+            "inLanguage": "en",
+            "description": "Free, open-source interactive visual learning platform for Linux internals, networking, load balancing, containers, Kubernetes (CKA & CKS), and cloud-native security.",
+            "author": {
+              "@type": "Person",
+              "name": "Ayush Trivedi",
+              "url": "https://github.com/trivediayush"
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Built to Orchestrate",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "All",
+            "isAccessibleForFree": true,
+            "image": "/og-card.png",
+            "description": "Master Linux, Networking, Load Balancing, Docker, Podman, Kubernetes (CKA & CKS), and Security through 65 interactive visual lessons and live labs.",
+            "featureList": [
+              "65 sequential interactive isometric lessons from Beginner to Advanced",
+              "Live Kubernetes Cluster Simulator with scaling, rolling updates, and self-healing",
+              "Live L4/L7 Load Balancer Simulator (Round Robin, Weighted, Least Connections, Consistent Hash)",
+              "Side-by-side comparison across 9 runtimes and Kubernetes distributions",
+              "CKA & CKS command cheatsheets and scenario practice quiz"
+            ],
+            "author": {
+              "@type": "Person",
+              "name": "Ayush Trivedi",
+              "url": "https://github.com/trivediayush"
+            },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "Course",
+            "name": "Built to Orchestrate: Linux, Networking, Containers, Kubernetes (CKA & CKS) & Production Security",
+            "description": "End-to-end 14-module, 65-lesson visual engineering curriculum progressing from Linux syscalls and TCP/IP networking to Docker/OCI, Kubernetes internals, production SRE, and zero-trust cluster security.",
+            "educationalLevel": "Beginner to Advanced",
+            "inLanguage": "en",
+            "isAccessibleForFree": true,
+            "provider": {
+              "@type": "Person",
+              "name": "Ayush Trivedi",
+              "url": "https://github.com/trivediayush"
+            },
+            "teaches": [
+              "Linux Kernel, User Space vs Kernel Space, Syscalls, Processes, Memory & systemd",
+              "Linux Networking, TCP/IP, DNS, Routing, iptables/nftables & Packet Diagnostics",
+              "L4/L7 Load Balancing, Anycast, BGP ECMP, Health Checks & Consistent Hashing",
+              "Container Isolation with Linux Namespaces, cgroups v2, OverlayFS, Docker, Podman & containerd",
+              "Kubernetes Control Plane, etcd Raft, Scheduling, Workloads, Gateway API, CSI Storage & Helm/GitOps",
+              "Production Observability, SRE Incident Response & CKS Zero-Trust Cluster Security (RBAC, PSS, Falco, eBPF)"
+            ],
+            "hasCourseInstance": {
+              "@type": "CourseInstance",
+              "courseMode": "online",
+              "courseWorkload": "PT10H"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What does Built to Orchestrate teach?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Built to Orchestrate teaches 65 sequential visual lessons across 4 tracks: Linux OS & Kernel Internals, Networking & Load Balancing, Containers & Kubernetes (Docker, Podman, containerd, K3s, kind, EKS, AKS), and Production SRE & Cluster Security."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Built to Orchestrate help prepare for CKA and CKS certifications?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Modules 6 through 14 map directly to CNCF CKA (Control Plane, etcd, Scheduling, Workloads, Networking, Storage, Troubleshooting) and CKS (RBAC, NetworkPolicies, Pod Security Standards, Seccomp, Supply Chain, Falco Runtime Security) with interactive diagrams, live labs, and command cheatsheets."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is Built to Orchestrate free and open source?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Built to Orchestrate is 100% free to use with no account required, and its source code is open source under the Apache-2.0 license."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
 
@@ -75,6 +185,23 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:860px;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6;color:#26170e;">
+        <h1>Built to Orchestrate — Visual Linux, Networking, Docker &amp; Kubernetes Guide</h1>
+        <p>
+          Interactive visual engineering curriculum by Ayush Trivedi covering 65 sequential Beginner-to-Advanced
+          lessons, 2 live browser simulators, 9 runtime comparisons, and CKA/CKS command cheatsheets.
+          Enable JavaScript to explore the animated isometric diagrams and live simulators.
+        </p>
+        <h2>Curriculum Tracks (14 Modules · 65 Lessons)</h2>
+        <ul>
+          <li><strong>Linux (Beginner):</strong> Kernel &amp; Syscalls, Processes &amp; Signals, Permissions &amp; SSH, Filesystem &amp; systemd, Virtual Memory &amp; OOM Killer, Diagnostics Toolkit.</li>
+          <li><strong>Networking &amp; Load Balancing:</strong> Linux Networking, DNS &amp; Routing, L4/L7 Load Balancing, Consistent Hashing, Health Checks &amp; Failover.</li>
+          <li><strong>Containers &amp; Kubernetes (CKA):</strong> Namespaces &amp; cgroups v2, Docker, Podman &amp; OCI, Control Plane &amp; etcd, Scheduling &amp; Quotas, Workloads &amp; Scaling, K8s Networking &amp; Gateway API, CSI Storage &amp; Secrets, Troubleshooting &amp; Service Mesh, K3s, kind, EKS, AKS &amp; GitOps, Production Observability &amp; SRE.</li>
+          <li><strong>Security (CKS):</strong> Cluster Hardening, RBAC, NetworkPolicies, Pod Security Standards, Seccomp/AppArmor, Supply Chain Signing &amp; Runtime eBPF/Falco Defense.</li>
+        </ul>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

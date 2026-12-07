@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Update with your production domain once connected (e.g., https://builttoorchestrate.dev/sitemap.xml)
+Sitemap: /sitemap.xml

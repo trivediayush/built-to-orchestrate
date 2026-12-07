@@ -186,7 +186,8 @@ jobs:
           src/logic/courseEngine.test.ts
           src/logic/clusterSimulator.test.ts
           src/logic/loadBalancerSimulator.test.ts
-          src/logic/adsenseConfig.test.ts
+          src/logic/stageCamera.test.ts
+          src/logic/seoManager.test.ts
 
       - name: Verify production Vite build
         run: npm run build
@@ -211,10 +212,10 @@ jobs:
               return;
             }
 
-            const owner = 'trivediayush';
+            const owners = ['trivediayush', 'ronak2898'];
             const author = (pr.user?.login || '').toLowerCase();
 
-            // Fetch all reviews on this PR and determine @trivediayush's latest decision
+            // Fetch all reviews on this PR and track the latest decision per owner
             const reviews = await github.paginate(github.rest.pulls.listReviews, {
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -222,21 +223,42 @@ jobs:
               per_page: 100,
             });
 
-            const latestOwnerReview = reviews
-              .filter((r) => (r.user?.login || '').toLowerCase() === owner)
-              .filter((r) => ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state))
-              .pop();
+            const latestByOwner = new Map();
+            for (const r of reviews) {
+              const reviewer = (r.user?.login || '').toLowerCase();
+              if (
+                owners.includes(reviewer) &&
+                ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state)
+              ) {
+                latestByOwner.set(reviewer, r.state);
+              }
+            }
 
-            if (author === owner) {
-              core.info(`PR #${pr.number} authored directly by repository owner (@${owner}).`);
+            const blockedBy = [...latestByOwner.entries()].find(
+              ([, state]) => state === 'CHANGES_REQUESTED'
+            );
+            if (blockedBy) {
+              core.setFailed(
+                `Merge blocked: Owner (@${blockedBy[0]}) requested changes on PR #${pr.number}.`
+              );
               return;
             }
 
-            if (latestOwnerReview && latestOwnerReview.state === 'APPROVED') {
-              core.info(`Owner (@${owner}) approved PR #${pr.number}. Merge gate unlocked.`);
+            if (owners.includes(author)) {
+              core.info(`PR #${pr.number} authored directly by repository owner (@${author}).`);
+              return;
+            }
+
+            const approvedBy = [...latestByOwner.entries()].find(
+              ([, state]) => state === 'APPROVED'
+            );
+            if (approvedBy) {
+              core.info(
+                `Owner (@${approvedBy[0]}) approved PR #${pr.number}. Merge gate unlocked.`
+              );
               return;
             }
 
             core.setFailed(
-              `Merge blocked: Repository owner (@${owner}) must explicitly review and APPROVE PR #${pr.number} before merging.`
+              `Merge blocked: A repository owner (${owners.map((o) => '@' + o).join(' or ')}) must explicitly review and APPROVE PR #${pr.number} before merging.`
             );

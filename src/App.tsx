@@ -9,6 +9,7 @@ import {
   resolveStepForPlatform,
   type SearchHit,
 } from './logic/courseEngine';
+import { applyPageSeo, buildPageSeo } from './logic/seoManager';
 import type { AppView, PlatformId } from './types/course';
 import { TopBar } from './components/TopBar';
 import { CourseSidebar } from './components/CourseSidebar';
@@ -126,18 +127,25 @@ export default function App() {
     [activeLesson.id]
   );
 
-  // Sync URL hash for Learn mode
+  // Sync URL hash for Learn mode and update dynamic SEO metadata + JSON-LD
   useEffect(() => {
     if (activeView === 'learn') {
       const targetHash = `#/${activeLesson.id}/${clampedStepIndex + 1}`;
       if (window.location.hash !== targetHash) {
         window.history.replaceState(null, '', targetHash);
       }
-      document.title = `${activeLesson.title} · Built to Orchestrate`;
-    } else {
-      document.title = `Built to Orchestrate — Interactive Linux, Networking, Kubernetes & Security`;
     }
-  }, [activeView, activeLesson, clampedStepIndex]);
+
+    const seo = buildPageSeo({
+      view: activeView,
+      lesson: activeLesson,
+      module: activeModule,
+      stepIndex: clampedStepIndex,
+      origin: window.location.origin,
+      pathname: window.location.pathname,
+    });
+    applyPageSeo(seo);
+  }, [activeView, activeLesson, activeModule, clampedStepIndex]);
 
   // Respond to direct hash URL navigation and browser Back/Forward
   useEffect(() => {

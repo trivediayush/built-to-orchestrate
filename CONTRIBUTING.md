@@ -15,7 +15,14 @@ Every lesson in `src/data/lessons*.ts` is authored using `buildLinearSteps()` fr
 Run the automated test suite (which enforces 100% linear node continuity and valid edges across every lesson), type check, and production build:
 
 ```bash
-npx tsx --test src/logic/courseEngine.test.ts src/logic/clusterSimulator.test.ts src/logic/loadBalancerSimulator.test.ts
+npx tsx --test src/logic/courseEngine.test.ts src/logic/clusterSimulator.test.ts src/logic/loadBalancerSimulator.test.ts src/logic/stageCamera.test.ts
 npm run lint
 npm run build
 ```
+
+## Licensing & Contributor Terms
+
+By opening a pull request to **Built to Orchestrate**, you agree that:
+- Source code contributions are licensed under the **Apache License 2.0** ([LICENSE](./LICENSE)).
+- Curriculum/lesson contributions under `src/data/` are licensed under **CC BY-NC-SA 4.0** ([CONTENT_LICENSE.md](./CONTENT_LICENSE.md)).
+- The **Built to Orchestrate** name, logo, and brand identity remain reserved trademarks of **Ayush Trivedi** ([NOTICE](./NOTICE)).
