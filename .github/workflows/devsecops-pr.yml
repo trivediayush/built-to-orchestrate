@@ -166,8 +166,8 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies cleanly
-        run: npm ci
+      - name: Install dependencies
+        run: npm install
 
       - name: Block unsafe DOM / dynamic code execution sinks in src/
         run: |
