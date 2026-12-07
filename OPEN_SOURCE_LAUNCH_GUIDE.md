@@ -13,13 +13,13 @@ This guide walks you through everything required to publish **Built to Orchestra
 - **8 Switchable Engines & Distros**: Docker, Podman, containerd, Kubernetes, K3s, kind, AWS EKS, and Azure AKS — both inside lessons and side-by-side in the Compare view.
 - **2 Live Interactive Labs**: Cluster Orchestrator Simulator + Load Balancer Algorithm Simulator (Round Robin, Smooth Weighted RR, Least Connections, Consistent Hashing + Failover).
 - **Vibrant Light & Dark Modes**, responsive 100%-viewport desktop layout, fullscreen diagram zoom, keyboard shortcuts (`←/→`, `R`, `Space`, `Ctrl+K`), deep-link sharing (`#/lesson-id/step`), CLI cheatsheets, and a 15-question scenario quiz.
-- **Automated Quality Gates**: 25 unit & curriculum-integrity tests, TypeScript type-check (`npm run lint`), production bundle (`npm run build`), MIT `LICENSE`, `README.md`, and `CONTRIBUTING.md`.
+- **Automated Quality Gates**: 21 unit & curriculum-integrity tests, TypeScript type-check (`npm run lint`), production bundle (`npm run build`), Apache-2.0 `LICENSE` + `NOTICE` + `CONTENT_LICENSE.md` (CC BY-NC-SA 4.0), `README.md`, and `CONTRIBUTING.md`.
 - **100% Static Architecture**: Zero backend servers, zero database costs, zero API keys — scales infinitely on free static CDN hosting.
 
 ### 5-Minute Pre-Launch Polish (Do Before Pushing Public)
 1. **Generate a 1200×630 Social Preview Image (`public/og-image.png`)**: Take a clean desktop screenshot of Lesson 8 (`pod-scaling-replicasets`) or the Load Balancer Simulator in Light or Dark mode, crop to `1200×630`, save to `public/og-image.png`, and add `<meta property="og:image" content="https://YOUR-DOMAIN/og-image.png" />` in `index.html`. Links with an OG image get **2–3× more clicks** on LinkedIn.
 2. **Add Live Demo URL & GitHub Star Badge** to the top of `README.md` once deployed.
-3. **Package metadata already set**: `package.json` and `metadata.json` are configured as `built-to-orchestrate` (`v1.0.0`, MIT).
+3. **Package metadata already set**: `package.json` and `metadata.json` are configured as `built-to-orchestrate` (`v1.0.0`, Apache-2.0 code + CC BY-NC-SA 4.0 curriculum).
 
 ---
 
@@ -30,7 +30,7 @@ This guide walks you through everything required to publish **Built to Orchestra
    - **Repository name**: `built-to-orchestrate`
    - **Description**: `Interactive visual platform to master Linux, Networking, Load Balancing, Containers, Kubernetes (CKA/CKS) & Security — 65 step-by-step lessons + live simulators.`
    - **Visibility**: `Public`
-   - **License**: Already included (`LICENSE` — MIT).
+   - **License**: Already included (`LICENSE` — Apache 2.0 + `NOTICE` + `CONTENT_LICENSE.md`).
 2. Push your local code:
    ```bash
    git init
@@ -71,25 +71,6 @@ Follow these 3 quick steps right after pushing to GitHub so **nobody can merge a
      git tag -a v1.0.0 -m "Built to Orchestrate v1.0.0 — 65 interactive lessons, 2 live labs & DevSecOps pipeline"
      git push origin v1.0.0
      ```
-
----
-
-## 2.5 Activating Google AdSense (Optional Monetization)
-
-**Built to Orchestrate** comes pre-wired with policy-compliant, zero-clutter Google AdSense support (`vite.config.ts` head script injector + `src/components/AdSlot.tsx` + strict `ca-pub-XXXXXXXXXXXXXXXX` validation in `src/logic/adsenseConfig.ts`):
-
-- **By default (when env vars are blank)**: Zero AdSense scripts are loaded and zero ad boxes appear — keeping local development, previews, and self-hosted forks 100% clean.
-- **How to turn AdSense ON for your live production domain**:
-  1. Deploy to your own custom domain (e.g., `builttoorchestrate.dev`) — Google AdSense requires a top-level custom domain (not `localhost`).
-  2. Apply at [adsense.google.com](https://www.google.com/adsense/start/) and copy your Publisher ID (`ca-pub-XXXXXXXXXXXXXXXX`).
-  3. Set these **2 environment variables** in **Vercel / Cloudflare Pages / GitHub Actions** and redeploy:
-     - `VITE_ADSENSE_CLIENT_ID=ca-pub-XXXXXXXXXXXXXXXX` *(injects Google's `<meta name="google-adsense-account">` + official async `adsbygoogle.js` verification script into `<head>` automatically!)*
-     - `VITE_ADSENSE_SLOT_ID=1234567890` *(activates clean, non-intrusive responsive ad units at the bottom of Compare & Cheatsheets — never overlapping your interactive architecture diagrams!)*
-  4. Create **`public/ads.txt`** with your publisher number (without `ca-`):
-     ```text
-     google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
-     ```
-  5. Wait for Google AdSense site review approval (typically 2–7 days). Keep a Privacy Policy link if enabling personalized ads in EEA/UK regions.
 
 ---
 
@@ -177,7 +158,7 @@ My favorite parts to build:
 → Switch any lesson live between Docker, Podman, K8s, K3s, kind, EKS, and AKS
 → Two interactive browser labs: a Cluster Orchestrator (inject OOMKilled / node failures!) and a Load Balancer Algorithm Simulator
 
-It's 100% free and MIT open-source. If you're preparing for CKA/CKS, onboarding junior DevOps engineers, or refreshing cluster internals, give it a spin!
+It's 100% free and open-source (Apache 2.0). If you're preparing for CKA/CKS, onboarding junior DevOps engineers, or refreshing cluster internals, give it a spin!
 
 Live site + GitHub repo in the first comment 👇
 
@@ -189,7 +170,7 @@ What Kubernetes or Linux internal topic should the community add next?
 **First Comment (Post immediately after publishing):**
 ```text
 🚀 Try it live (free, zero login): https://YOUR-LIVE-URL
-⭐ Star or contribute on GitHub (MIT): https://github.com/trivediayush/built-to-orchestrate
+⭐ Star or contribute on GitHub: https://github.com/trivediayush/built-to-orchestrate
 
 If you find it helpful, a GitHub star or sharing it with a teammate studying for CKA/CKS means a ton!
 ```

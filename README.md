@@ -48,7 +48,7 @@ git clone https://github.com/trivediayush/built-to-orchestrate.git
 cd built-to-orchestrate
 npm install
 npm run dev
-npx tsx --test src/logic/courseEngine.test.ts src/logic/clusterSimulator.test.ts src/logic/loadBalancerSimulator.test.ts src/logic/adsenseConfig.test.ts
+npx tsx --test src/logic/courseEngine.test.ts src/logic/clusterSimulator.test.ts src/logic/loadBalancerSimulator.test.ts src/logic/stageCamera.test.ts
 npm run lint
 npm run build
 ```
@@ -62,4 +62,5 @@ npm run build
 - **Open-Source Launch & LinkedIn Playbook**: [OPEN_SOURCE_LAUNCH_GUIDE.md](./OPEN_SOURCE_LAUNCH_GUIDE.md)
 - **Security Policy**: [SECURITY.md](./SECURITY.md)
 - **Contributing**: [CONTRIBUTING.md](./CONTRIBUTING.md)
-- **License**: Released under the [MIT License](./LICENSE) © 2026 Ayush Trivedi
+- **Code License**: [Apache License 2.0](./LICENSE) (same open-source license as Kubernetes, with Section 6 trademark exclusion & [NOTICE](./NOTICE))
+- **Curriculum & Brand Policy**: Educational lessons & diagrams (`src/data/`) are licensed under [CC BY-NC-SA 4.0](./CONTENT_LICENSE.md) (free to learn and contribute; no commercial or ad-monetized clones, and the **Built to Orchestrate** name & logo are reserved trademarks of Ayush Trivedi)

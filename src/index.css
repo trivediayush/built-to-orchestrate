@@ -231,8 +231,75 @@
   animation: dashFlow 1.2s linear infinite;
 }
 
+@keyframes ringPulse {
+  0%, 100% {
+    stroke-opacity: 0.92;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-opacity: 0.48;
+    stroke-dashoffset: -10;
+  }
+}
+
+.animate-ring-pulse {
+  animation: ringPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes packetFlow {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes packetFlowReverse {
+  0% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+}
+
+.animate-packet-flow {
+  animation-name: packetFlow;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.animate-packet-flow-reverse {
+  animation-name: packetFlowReverse;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-dash-flow {
+  .animate-dash-flow,
+  .animate-ring-pulse {
     animation: none;
+  }
+  .animate-packet-flow,
+  .animate-packet-flow-reverse {
+    animation: none;
+    opacity: 0;
   }
 }

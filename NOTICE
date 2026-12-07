@@ -1,0 +1,24 @@
+Built to Orchestrate
+Copyright 2026 Ayush Trivedi (@trivediayush)
+https://github.com/trivediayush/built-to-orchestrate
+
+1. Software Code License (Apache License 2.0)
+   The application source code, UI components, interactive simulator logic,
+   and build tooling in this repository are licensed under the Apache License,
+   Version 2.0 (see LICENSE).
+
+2. Curriculum & Educational Content License (CC BY-NC-SA 4.0)
+   All original curriculum lessons, architectural diagrams, step explanations,
+   CLI cheatsheets, and scenario questions under `src/data/` are licensed
+   separately under Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+   International (CC BY-NC-SA 4.0) — see CONTENT_LICENSE.md.
+   You may NOT republish, mirror, or host commercial or ad-monetized clones
+   of the Built to Orchestrate curriculum without prior written permission
+   from Ayush Trivedi.
+
+3. Trademarks & Brand Identity (All Rights Reserved)
+   In accordance with Section 6 of the Apache License 2.0, the name
+   "Built to Orchestrate", its logo, visual brand marks, and official domain
+   are reserved trademarks of Ayush Trivedi and may not be used to brand,
+   promote, or host derivative or competing websites or services without
+   explicit written permission.
