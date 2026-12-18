@@ -19,8 +19,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(import.meta.dirname, 'dist');
-          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
+          const distDir = path.resolve(__dirname, 'dist');
+          const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -28,39 +28,15 @@ export default defineConfig(() => {
         },
       },
     ],
-    build: {
-      rolldownOptions: {
-        output: {
-          codeSplitting: {
-            groups: [
-              {
-                name: 'vendor-react',
-                test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
-              },
-              {
-                name: 'vendor-ui',
-                test: /node_modules[\\/](lucide-react|motion|framer-motion)[\\/]/,
-              },
-              {
-                name: 'curriculum-linux-net',
-                test: /src[\\/]data[\\/](lessonsLinux|lessonsLoadBalancing)\.ts/,
-              },
-              {
-                name: 'curriculum-k8s-core',
-                test: /src[\\/]data[\\/](lessonsMod01_02|lessonsMod03_04|lessonsMod05_06)\.ts/,
-              },
-              {
-                name: 'curriculum-k8s-adv',
-                test: /src[\\/]data[\\/](lessonsMod07_08|lessonsMod09_10|lessonsProdSre|lessonsProdComplete)\.ts/,
-              },
-            ],
-          },
-        },
-      },
+    // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
+    // with HMR disabled cannot split React across mismatched .vite/deps hashes.
+    optimizeDeps: {
+      include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     },
     resolve: {
+      dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(import.meta.dirname, '.'),
+        '@': path.resolve(__dirname, '.'),
       },
     },
     server: {

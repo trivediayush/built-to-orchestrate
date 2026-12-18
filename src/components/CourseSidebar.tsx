@@ -14,19 +14,14 @@ import type {
   NodeAccent,
 } from '../types/course';
 import { computeCourseProgress } from '../logic/courseEngine';
+import { useLanguage } from '../i18n/LanguageContext';
+import { SECTION_HINTS, SECTION_LABELS, UI_TEXT } from '../i18n/translations';
 
 const SECTION_ACCENT_BAR: Record<CurriculumSectionId, string> = {
   linux: '#F59E0B',
   networking: '#EA6A1F',
   kubernetes: '#BE1872',
   security: '#7C3AED',
-};
-
-const SECTION_LEVEL_HINT: Record<CurriculumSectionId, string> = {
-  linux: 'Beginner',
-  networking: 'Beginner → Adv',
-  kubernetes: 'Beginner → Adv',
-  security: 'Advanced',
 };
 
 interface CourseSidebarProps {
@@ -59,6 +54,7 @@ export function CourseSidebar({
   onResetProgress,
   className = '',
 }: CourseSidebarProps) {
+  const { t, getModuleTitle, getLessonTitle } = useLanguage();
   const activeModuleId = lessonMap[activeLessonId]?.moduleId ?? modules[0]?.id;
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
@@ -88,23 +84,26 @@ export function CourseSidebar({
       aria-label="Course curriculum"
       className={`flex flex-col h-full bg-[var(--color-canvas)] border-r-[1.5px] border-[var(--color-sand-strong)] ${className}`}
     >
-      {/* Clean Linear Path Header (Zero Filter Clutter) */}
+      {/* Clean Linear Path Header */}
       <div className="px-3.5 py-3 border-b border-[var(--color-sand)] flex items-center justify-between">
         <div>
           <span className="font-[var(--font-display)] text-sm font-bold text-[var(--color-ink)] block">
-            Curriculum
+            {t(UI_TEXT.sidebar.curriculum)}
           </span>
           <span className="text-[11px] text-[var(--color-ink-muted)]">
-            Beginner → Advanced
+            {t(UI_TEXT.sidebar.levelSpan)}
           </span>
         </div>
         <span className="text-xs font-mono tabular-nums font-semibold text-[var(--color-ink-body)]">
-          {progress.totalLessons} lessons
+          {progress.totalLessons} {t(UI_TEXT.sidebar.lessonsCount)}
         </span>
       </div>
 
-      {/* Strictly Linear 4-Section Tree: Linux → Networking → Kubernetes → Security */}
-      <nav aria-label="Modules and lessons" className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
+      {/* Strictly Linear 4-Section Tree */}
+      <nav
+        aria-label="Modules and lessons"
+        className="flex-1 overflow-y-auto stable-scroll px-2.5 py-3 space-y-1"
+      >
         {modules.map((mod, idx) => {
           const prevSection = idx > 0 ? modules[idx - 1].sectionId : null;
           const showSectionHeader = mod.sectionId !== prevSection;
@@ -130,12 +129,12 @@ export function CourseSidebar({
                       className="w-1.5 h-3.5 rounded-full shrink-0"
                       style={{ backgroundColor: sectionBarColor }}
                     />
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--color-ink)]">
-                      {mod.sectionLabel}
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--color-ink)] truncate">
+                      {t(SECTION_LABELS[mod.sectionId])}
                     </span>
                   </div>
                   <span className="text-[10px] font-mono text-[var(--color-ink-muted)] shrink-0">
-                    {SECTION_LEVEL_HINT[mod.sectionId]}
+                    {t(SECTION_HINTS[mod.sectionId])}
                   </span>
                 </div>
               )}
@@ -162,7 +161,7 @@ export function CourseSidebar({
                     aria-hidden="true"
                   />
                   <span className="text-[13px] font-semibold text-[var(--color-ink)] truncate">
-                    {mod.index}. {mod.title}
+                    {mod.index}. {getModuleTitle(mod)}
                   </span>
                 </div>
                 <span className="text-[11px] font-mono tabular-nums text-[var(--color-ink-muted)] shrink-0">
@@ -184,10 +183,10 @@ export function CourseSidebar({
                           type="button"
                           onClick={() => onSelectLesson(lesson.id)}
                           aria-current={isActive ? 'page' : undefined}
-                          className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-[13px] transition-all focus-visible:outline-2 focus-visible:outline-[var(--color-plum)] ${
+                          className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-[13px] font-semibold border-[1.5px] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-plum)] ${
                             isActive
-                              ? 'bg-[var(--color-marigold-soft)] text-[var(--color-ink)] font-semibold border-[1.5px] border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
-                              : 'text-[var(--color-ink-body)] hover:bg-[var(--color-cream)] font-medium border-[1.5px] border-transparent'
+                              ? 'bg-[var(--color-marigold-soft)] text-[var(--color-ink)] border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
+                              : 'text-[var(--color-ink-body)] hover:bg-[var(--color-cream)] border-transparent'
                           }`}
                         >
                           {isDone ? (
@@ -207,7 +206,7 @@ export function CourseSidebar({
                               aria-hidden="true"
                             />
                           )}
-                          <span className="truncate">{lesson.title}</span>
+                          <span className="truncate">{getLessonTitle(lesson)}</span>
                         </button>
                       </li>
                     );
@@ -227,13 +226,12 @@ export function CourseSidebar({
           aria-expanded={showProgressDetails}
           className="w-full flex items-center justify-between text-xs font-semibold text-[var(--color-ink)] py-1"
         >
-          <span>Course Progress</span>
+          <span>{t(UI_TEXT.sidebar.courseProgress)}</span>
           <span className="font-mono tabular-nums text-[var(--color-ink-body)]">
             {progress.completedLessons} / {progress.totalLessons} ({progress.percent}%)
           </span>
         </button>
 
-        {/* Progress bar — confirmation emerald fill */}
         <div className="mt-2 h-2 w-full rounded-full bg-[var(--color-cream)] border border-[var(--color-sand-strong)] overflow-hidden">
           <div
             className="h-full bg-[var(--color-confirm)] transition-all duration-300"
@@ -242,7 +240,7 @@ export function CourseSidebar({
         </div>
 
         {showProgressDetails && (
-          <div className="mt-3 pt-2.5 border-t border-[var(--color-sand)] space-y-2.5 max-h-48 overflow-y-auto">
+          <div className="mt-3 pt-2.5 border-t border-[var(--color-sand)] space-y-2.5 max-h-48 overflow-y-auto stable-scroll">
             <ul className="space-y-1.5">
               {modules.map((mod) => {
                 const mp = progress.byModule[mod.id] ?? { completed: 0, total: 0 };
@@ -252,7 +250,7 @@ export function CourseSidebar({
                     className="flex items-center justify-between text-[11px] text-[var(--color-ink-body)]"
                   >
                     <span className="truncate pr-2">
-                      {mod.index}. {mod.title}
+                      {mod.index}. {getModuleTitle(mod)}
                     </span>
                     <span className="font-mono tabular-nums shrink-0">
                       {mp.completed}/{mp.total}
@@ -268,7 +266,7 @@ export function CourseSidebar({
                 className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--color-sand-strong)] bg-[var(--color-canvas)] text-[11px] font-semibold text-[var(--color-ink-body)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)] transition-colors"
               >
                 <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                Reset Course Progress
+                {t(UI_TEXT.sidebar.resetProgress)}
               </button>
             )}
           </div>

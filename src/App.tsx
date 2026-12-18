@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Link2, X } from 'lucide-react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Check, Link2, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { ALL_LESSONS, COURSE_MODULES, LESSON_MAP } from './data/courseCatalog';
 import { PLATFORM_MAP } from './data/platforms';
 import {
@@ -12,14 +12,55 @@ import {
 import { applyPageSeo, buildPageSeo } from './logic/seoManager';
 import type { AppView, PlatformId } from './types/course';
 import { TopBar } from './components/TopBar';
-import { CourseSidebar } from './components/CourseSidebar';
-import { IsometricStage } from './components/IsometricStage';
+import { Preloader } from './components/Preloader';
 import { StepTimeline } from './components/StepTimeline';
 import { StepInspector } from './components/StepInspector';
-import { PlatformCompareView } from './components/PlatformCompareView';
-import { ClusterLabView } from './components/ClusterLabView';
-import { CheatsheetsView } from './components/CheatsheetsView';
-import { SearchModal } from './components/SearchModal';
+import { useLanguage } from './i18n/LanguageContext';
+import { SECTION_LABELS, UI_TEXT } from './i18n/translations';
+
+const ExploreView = lazy(() =>
+  import('./components/ExploreView').then((m) => ({ default: m.ExploreView }))
+);
+const CourseSidebar = lazy(() =>
+  import('./components/CourseSidebar').then((m) => ({ default: m.CourseSidebar }))
+);
+const IsometricStage = lazy(() =>
+  import('./components/IsometricStage').then((m) => ({ default: m.IsometricStage }))
+);
+const PlatformCompareView = lazy(() =>
+  import('./components/PlatformCompareView').then((m) => ({ default: m.PlatformCompareView }))
+);
+const ClusterLabView = lazy(() =>
+  import('./components/ClusterLabView').then((m) => ({ default: m.ClusterLabView }))
+);
+const CheatsheetsView = lazy(() =>
+  import('./components/CheatsheetsView').then((m) => ({ default: m.CheatsheetsView }))
+);
+const SearchModal = lazy(() =>
+  import('./components/SearchModal').then((m) => ({ default: m.SearchModal }))
+);
+
+function ViewChunkFallback() {
+  return (
+    <div
+      aria-busy="true"
+      className="max-w-[1380px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 min-h-[68vh]"
+    >
+      <div className="card-paper rounded-3xl p-6 sm:p-8 min-h-[340px] flex flex-col justify-between gap-4 opacity-70">
+        <div className="space-y-3">
+          <div className="h-3 w-48 rounded bg-[var(--color-sand)]" />
+          <div className="h-8 w-3/4 rounded-lg bg-[var(--color-sand)]" />
+          <div className="h-4 w-1/2 rounded bg-[var(--color-cream)]" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
+          <div className="h-28 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)]" />
+          <div className="h-28 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)]" />
+          <div className="h-28 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)]" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const STORAGE_PROGRESS_KEY = 'bto_completed_lessons_v1';
 const STORAGE_THEME_KEY = 'bto_theme_v1';
@@ -47,14 +88,28 @@ function loadCompletedLessons(): Set<string> {
   }
 }
 
+function detectInitialView(): AppView {
+  const hash = window.location.hash;
+  if (hash && hash.startsWith('#/') && hash.length > 2) {
+    return 'learn';
+  }
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('autostart') === '1') {
+    return 'learn';
+  }
+  return 'explore';
+}
+
 export default function App() {
   const initialRoute = useMemo(
     () => parseHashRoute(window.location.hash, ALL_LESSONS),
     []
   );
+  const { t, getLessonTitle, getLessonSubtitle } = useLanguage();
 
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
-  const [activeView, setActiveView] = useState<AppView>('learn');
+  const [activeView, setActiveView] = useState<AppView>(() => detectInitialView());
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState<boolean>(true);
   const [activeLessonId, setActiveLessonId] = useState<string>(initialRoute.lessonId);
   const [stepIndex, setStepIndex] = useState<number>(initialRoute.stepIndex);
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformId>(
@@ -72,6 +127,11 @@ export default function App() {
   const [completedLessonIds, setCompletedLessonIds] = useState<Set<string>>(() =>
     loadCompletedLessons()
   );
+
+  // Reset scroll to top whenever the active top-level view or lesson changes
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeView, activeLessonId]);
 
   // Sync dark/light theme class, localStorage, and theme-color meta tag
   useEffect(() => {
@@ -134,6 +194,12 @@ export default function App() {
       if (window.location.hash !== targetHash) {
         window.history.replaceState(null, '', targetHash);
       }
+    } else if (activeView === 'explore' && window.location.hash) {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`
+      );
     }
 
     const seo = buildPageSeo({
@@ -305,20 +371,56 @@ export default function App() {
     }
   };
 
+  // Pre-warm lazy route chunks quietly right after the initial 420ms boot frame
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void import('./components/CourseSidebar');
+      void import('./components/IsometricStage');
+      void import('./components/ClusterLabView');
+      void import('./components/PlatformCompareView');
+      void import('./components/CheatsheetsView');
+    }, 480);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const handleOpenLesson = useCallback(
+    (id: string) => handleSelectLesson(id, 0),
+    [handleSelectLesson]
+  );
+
   return (
     <div
       className={`min-h-screen flex flex-col bg-[var(--color-canvas)] text-[var(--color-ink)] ${
         activeView === 'learn' ? 'xl:h-dvh xl:overflow-hidden' : ''
       }`}
     >
+      <Preloader />
+
       <TopBar
         activeView={activeView}
-        onSelectView={setActiveView}
+        onSelectView={(view) => {
+          setActiveView(view);
+          setMobileMenuOpen(false);
+        }}
         onOpenSearch={() => setIsSearchOpen(true)}
         onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
+
+      {/* Dedicated Landing / Platform Explorer Page */}
+      {activeView === 'explore' && (
+        <Suspense fallback={<ViewChunkFallback />}>
+          <ExploreView
+            modules={COURSE_MODULES}
+            lessonMap={LESSON_MAP}
+            completedLessonIds={completedLessonIds}
+            activeLessonId={activeLesson.id}
+            onNavigateView={(view) => setActiveView(view)}
+            onOpenLesson={handleOpenLesson}
+          />
+        </Suspense>
+      )}
 
       {/* Mobile Curriculum Slide-Over Drawer */}
       {mobileMenuOpen && (
@@ -347,58 +449,98 @@ export default function App() {
               </button>
             </div>
             <div className="flex-1 overflow-hidden">
-              <CourseSidebar
-                modules={COURSE_MODULES}
-                lessonMap={LESSON_MAP}
-                activeLessonId={activeLesson.id}
-                completedLessonIds={completedLessonIds}
-                onSelectLesson={(id) => handleSelectLesson(id, 0)}
-                onResetProgress={handleResetProgress}
-                className="border-r-0"
-              />
+              <Suspense fallback={null}>
+                <CourseSidebar
+                  modules={COURSE_MODULES}
+                  lessonMap={LESSON_MAP}
+                  activeLessonId={activeLesson.id}
+                  completedLessonIds={completedLessonIds}
+                  onSelectLesson={(id) => handleSelectLesson(id, 0)}
+                  onResetProgress={handleResetProgress}
+                  className="border-r-0"
+                />
+              </Suspense>
             </div>
           </div>
         </div>
       )}
 
-      {/* Main Active View: Learn (100% Viewport-Fit Desktop Workspace) */}
+      {/* Main Active View: Learn (100% Viewport-Fit Desktop Workspace with Optional Focus Mode) */}
       {activeView === 'learn' && (
-        <div className="flex-1 min-h-0 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_364px] xl:overflow-hidden">
-          {/* Column 1: Course Curriculum Sidebar (Desktop) */}
-          <div className="hidden lg:block lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] xl:static xl:h-full xl:min-h-0 xl:overflow-hidden">
-            <CourseSidebar
-              modules={COURSE_MODULES}
-              lessonMap={LESSON_MAP}
-              activeLessonId={activeLesson.id}
-              completedLessonIds={completedLessonIds}
-              onSelectLesson={(id) => handleSelectLesson(id, 0)}
-              onResetProgress={handleResetProgress}
-            />
-          </div>
+        <div
+          className={`view-soft-reveal flex-1 min-h-0 max-w-[1600px] w-full mx-auto grid grid-cols-1 xl:overflow-hidden ${
+            desktopSidebarOpen
+              ? 'lg:grid-cols-[248px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_372px]'
+              : 'lg:grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_390px]'
+          }`}
+        >
+          {/* Column 1: Course Curriculum Sidebar (Desktop, Collapsible for Clutter-Free Focus) */}
+          {desktopSidebarOpen && (
+            <div className="hidden lg:block lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] xl:static xl:h-full xl:min-h-0 xl:overflow-hidden">
+              <Suspense fallback={<div className="h-full bg-[var(--color-canvas)] border-r-[1.5px] border-[var(--color-sand-strong)]" />}>
+                <CourseSidebar
+                  modules={COURSE_MODULES}
+                  lessonMap={LESSON_MAP}
+                  activeLessonId={activeLesson.id}
+                  completedLessonIds={completedLessonIds}
+                  onSelectLesson={(id) => handleSelectLesson(id, 0)}
+                  onResetProgress={handleResetProgress}
+                />
+              </Suspense>
+            </div>
+          )}
 
-          {/* Column 2: Main Isometric Stage & Step Timeline (Fits cleanly within 100% screen height on xl) */}
-          <main className="px-3.5 sm:px-5 py-3 flex flex-col gap-2.5 min-w-0 xl:h-full xl:min-h-0 xl:overflow-hidden">
-            {/* Compact Lesson Header + Unboxed Metadata + Share Link */}
+          {/* Column 2: Main Isometric Stage & Step Timeline */}
+          <main className="px-3 sm:px-5 py-2.5 sm:py-3 flex flex-col gap-2 sm:gap-2.5 min-w-0 xl:h-full xl:min-h-0 xl:overflow-hidden">
+            {/* Compact Lesson Header + Breadcrumb + Sidebar Toggle + Share Link (Fixed button heights prevent EN/HI jitter) */}
             <header className="space-y-1 shrink-0">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--color-ink-muted)]">
-                <span className="truncate">
-                  <span className="font-semibold text-[var(--color-plum-deep)]">
-                    {activeModule.sectionLabel}
-                  </span>{' '}
-                  · {activeModule.index}. {activeModule.title} / Lesson{' '}
-                  {Math.max(1, activeModule.lessonIds.indexOf(activeLesson.id) + 1)} of{' '}
-                  {activeModule.lessonIds.length}
-                </span>
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <span className="tabular-nums">
-                    {activeLesson.durationMin} min · {activeLesson.level}
+              <div className="flex items-center justify-between gap-2 min-h-[28px] text-xs font-mono text-[var(--color-ink-muted)]">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('explore')}
+                    className="inline-flex items-center justify-center gap-1 h-7 min-w-[82px] px-2 rounded-md font-sans text-[11px] font-semibold leading-none whitespace-nowrap bg-[var(--color-paper)] border border-[var(--color-sand-strong)] text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:border-[var(--color-ink)] transition-colors shrink-0"
+                  >
+                    <ArrowLeft className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>{t(UI_TEXT.learn.backToOverview)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDesktopSidebarOpen((v) => !v)}
+                    className="hidden lg:inline-flex items-center justify-center gap-1 h-7 min-w-[116px] px-2 rounded-md font-sans text-[11px] font-semibold leading-none whitespace-nowrap bg-[var(--color-paper)] border border-[var(--color-sand-strong)] text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:border-[var(--color-ink)] transition-colors shrink-0"
+                  >
+                    {desktopSidebarOpen ? (
+                      <>
+                        <PanelLeftClose className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span>{t(UI_TEXT.learn.hideSidebar)}</span>
+                      </>
+                    ) : (
+                      <>
+                        <PanelLeftOpen className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span>{t(UI_TEXT.learn.showSidebar)}</span>
+                      </>
+                    )}
+                  </button>
+                  <span className="truncate hidden sm:inline">
+                    <span className="font-semibold text-[var(--color-plum-deep)]">
+                      {t(SECTION_LABELS[activeModule.sectionId])}
+                    </span>{' '}
+                    · {activeModule.index} / {t(UI_TEXT.learn.lessonOf)}{' '}
+                    {Math.max(1, activeModule.lessonIds.indexOf(activeLesson.id) + 1)}{' '}
+                    {t(UI_TEXT.learn.of)} {activeModule.lessonIds.length}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="tabular-nums hidden md:inline whitespace-nowrap">
+                    {activeLesson.durationMin} {t(UI_TEXT.learn.min)} · {activeLesson.level}
                     {activeLesson.examTag ? ` · ${activeLesson.examTag}` : ''}
                   </span>
                   <button
                     type="button"
                     onClick={handleCopyShareLink}
                     aria-label="Copy shareable link to this lesson step"
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-sans text-[11px] font-semibold border transition-colors ${
+                    className={`inline-flex items-center justify-center gap-1 h-7 min-w-[74px] px-2 rounded-md font-sans text-[11px] font-semibold leading-none whitespace-nowrap border transition-colors ${
                       shareLinkCopied
                         ? 'bg-[var(--color-confirm-soft)] border-[var(--color-confirm)] text-[var(--color-confirm)]'
                         : 'bg-[var(--color-paper)] border-[var(--color-sand-strong)] text-[var(--color-ink-body)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]'
@@ -406,31 +548,31 @@ export default function App() {
                   >
                     {shareLinkCopied ? (
                       <>
-                        <Check className="w-3 h-3" aria-hidden="true" />
-                        Copied
+                        <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span>{t(UI_TEXT.learn.copied)}</span>
                       </>
                     ) : (
                       <>
-                        <Link2 className="w-3 h-3" aria-hidden="true" />
-                        Share
+                        <Link2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span>{t(UI_TEXT.learn.share)}</span>
                       </>
                     )}
                   </button>
                 </div>
               </div>
 
-              <h1 className="text-xl sm:text-[23px] font-bold tracking-tight leading-tight text-[var(--color-ink)]">
-                {activeLesson.title}
+              <h1 className="text-lg sm:text-[23px] font-bold tracking-tight leading-[1.24] text-[var(--color-ink)] sm:min-h-[29px]">
+                {getLessonTitle(activeLesson)}
               </h1>
-              <p className="text-[13.5px] leading-snug text-[var(--color-ink-body)]">
-                {activeLesson.subtitle}
+              <p className="text-[13px] sm:text-[13.5px] leading-snug text-[var(--color-ink-body)] sm:min-h-[36px]">
+                {getLessonSubtitle(activeLesson)}
               </p>
             </header>
 
-            {/* Runtime / Kubernetes Distribution Switcher */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)] shrink-0">
-              <span className="text-xs font-semibold text-[var(--color-ink-body)]">
-                Inspect Internals On:
+            {/* Runtime / Kubernetes Distribution Switcher (reserved border & fixed height prevent layout jump) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 min-h-[40px] sm:min-h-[42px] rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)] shrink-0">
+              <span className="text-xs font-semibold text-[var(--color-ink-body)] whitespace-nowrap">
+                {t(UI_TEXT.learn.inspectOn)}
               </span>
               <div
                 role="tablist"
@@ -447,10 +589,10 @@ export default function App() {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setSelectedPlatform(pid)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+                      className={`h-7 px-2.5 rounded-lg text-xs font-bold leading-none inline-flex items-center justify-center border-[1.5px] whitespace-nowrap transition-colors ${
                         active
-                          ? 'bg-[var(--color-marigold)] text-[#1f120a] border-[1.5px] border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
-                          : 'text-[var(--color-ink-body)] hover:bg-[var(--color-paper)] hover:text-[var(--color-ink)]'
+                          ? 'bg-[var(--color-marigold)] text-[#1f120a] border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
+                          : 'bg-transparent text-[var(--color-ink-body)] border-transparent hover:bg-[var(--color-paper)] hover:text-[var(--color-ink)]'
                       }`}
                     >
                       {p.shortName}
@@ -461,26 +603,28 @@ export default function App() {
             </div>
 
             {/* Interactive Isometric Architecture Canvas */}
-            <IsometricStage
-              lessonId={activeLesson.id}
-              nodes={resolvedScene.nodes}
-              edges={currentStep.edges}
-              metrics={resolvedScene.metrics}
-              isPaused={isPaused}
-              isAutoPlaying={isAutoPlaying}
-              replayKey={replayKey}
-              onTogglePause={() => {
-                setIsAutoPlaying(false);
-                setIsPaused((p) => !p);
-              }}
-              onToggleAutoPlay={handleToggleAutoPlay}
-              onReplay={handleReplay}
-              onPrevStep={handlePrevStep}
-              onNextStep={handleNextStep}
-              canPrevStep={clampedStepIndex > 0}
-              canNextStep={clampedStepIndex < activeLesson.steps.length - 1 || Boolean(nextLesson)}
-              stepCaption={`${activeLesson.title} — Step ${clampedStepIndex + 1}/${activeLesson.steps.length}: ${currentStep.shortLabel}`}
-            />
+            <Suspense fallback={<div className="card-paper rounded-2xl flex-1 min-h-[340px]" />}>
+              <IsometricStage
+                lessonId={activeLesson.id}
+                nodes={resolvedScene.nodes}
+                edges={currentStep.edges}
+                metrics={resolvedScene.metrics}
+                isPaused={isPaused}
+                isAutoPlaying={isAutoPlaying}
+                replayKey={replayKey}
+                onTogglePause={() => {
+                  setIsAutoPlaying(false);
+                  setIsPaused((p) => !p);
+                }}
+                onToggleAutoPlay={handleToggleAutoPlay}
+                onReplay={handleReplay}
+                onPrevStep={handlePrevStep}
+                onNextStep={handleNextStep}
+                canPrevStep={clampedStepIndex > 0}
+                canNextStep={clampedStepIndex < activeLesson.steps.length - 1 || Boolean(nextLesson)}
+                stepCaption={`${getLessonTitle(activeLesson)} — ${t(UI_TEXT.learn.step)} ${clampedStepIndex + 1}/${activeLesson.steps.length}: ${currentStep.shortLabel}`}
+              />
+            </Suspense>
 
             {/* Bottom Numbered Step Timeline */}
             <StepTimeline
@@ -494,12 +638,12 @@ export default function App() {
           </main>
 
           {/* Column 3: Step Explanation + You'll Learn Checklist (Independent scroll on xl) */}
-          <div className="px-3.5 sm:px-5 xl:pl-4 xl:pr-4 py-3 border-t xl:border-t-0 xl:border-l-[1.5px] border-[var(--color-sand-strong)] bg-[var(--color-canvas)] lg:col-span-2 xl:col-span-1 xl:h-full xl:min-h-0 xl:overflow-y-auto">
+          <div className="px-3.5 sm:px-5 xl:pl-4 xl:pr-4 py-3 border-t xl:border-t-0 xl:border-l-[1.5px] border-[var(--color-sand-strong)] bg-[var(--color-canvas)] lg:col-span-2 xl:col-span-1 xl:h-full xl:min-h-0 xl:overflow-y-auto stable-scroll">
             <StepInspector
               lesson={activeLesson}
               step={currentStep}
               stepIndex={clampedStepIndex}
-              runtimeNote={resolvedScene.runtimeNote}
+              runtimeNote={resolvedScene.runtimeNote ?? undefined}
               activePlatform={activePlatformProfile}
               completedObjectives={completedObjectives}
               hasNextLesson={Boolean(nextLesson)}
@@ -511,33 +655,53 @@ export default function App() {
       )}
 
       {activeView === 'compare' && (
-        <PlatformCompareView
-          initialLeft={compareTarget}
-          initialRight={
-            compareTarget === 'docker'
-              ? 'podman'
-              : compareTarget === 'k8s'
-              ? 'k3s'
-              : compareTarget === 'eks'
-              ? 'aks'
-              : 'k8s'
-          }
-          onLaunchInLab={(pid) => {
-            setLabPlatform(pid);
-            setActiveView('lab');
-          }}
-        />
+        <div className="view-soft-reveal">
+          <Suspense fallback={<ViewChunkFallback />}>
+            <PlatformCompareView
+              initialLeft={compareTarget}
+              initialRight={
+                compareTarget === 'docker'
+                  ? 'podman'
+                  : compareTarget === 'k8s'
+                  ? 'k3s'
+                  : compareTarget === 'eks'
+                  ? 'aks'
+                  : 'k8s'
+              }
+              onLaunchInLab={(pid) => {
+                setLabPlatform(pid);
+                setActiveView('lab');
+              }}
+            />
+          </Suspense>
+        </div>
       )}
 
-      {activeView === 'lab' && <ClusterLabView initialPlatform={labPlatform} />}
+      {activeView === 'lab' && (
+        <div className="view-soft-reveal">
+          <Suspense fallback={<ViewChunkFallback />}>
+            <ClusterLabView initialPlatform={labPlatform} />
+          </Suspense>
+        </div>
+      )}
 
-      {activeView === 'cheatsheets' && <CheatsheetsView />}
+      {activeView === 'cheatsheets' && (
+        <div className="view-soft-reveal">
+          <Suspense fallback={<ViewChunkFallback />}>
+            <CheatsheetsView />
+          </Suspense>
+        </div>
+      )}
 
-      <SearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-        onSelectHit={handleSearchHit}
-      />
+      {isSearchOpen && (
+        <Suspense fallback={null}>
+          <SearchModal
+            isOpen={isSearchOpen}
+            onClose={() => setIsSearchOpen(false)}
+            onSelectHit={handleSearchHit}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

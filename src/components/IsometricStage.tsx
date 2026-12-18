@@ -22,6 +22,8 @@ import {
   stepCameraSmooth,
   type CameraBox,
 } from '../logic/stageCamera';
+import { useLanguage } from '../i18n/LanguageContext';
+import { UI_TEXT } from '../i18n/translations';
 
 interface IsometricStageProps {
   lessonId: string;
@@ -745,14 +747,9 @@ function StageSvgCanvas({
 
                   {edge.label && (
                     <motion.g
-                      initial={{ opacity: 0, scale: 0.86, x: labelX, y: labelY }}
-                      animate={{ opacity: 1, scale: 1, x: labelX, y: labelY }}
-                      transition={{
-                        delay: 0.14,
-                        type: 'spring',
-                        stiffness: 320,
-                        damping: 26,
-                      }}
+                      initial={{ opacity: 0, x: labelX, y: labelY }}
+                      animate={{ opacity: 1, x: labelX, y: labelY }}
+                      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                     >
                       <rect
                         x={-(edge.label.length * 4 + 11)}
@@ -783,7 +780,7 @@ function StageSvgCanvas({
           </AnimatePresence>
         </g>
 
-        {/* Isometric Nodes with Silky Spring Drop-In & Position Gliding */}
+        {/* Isometric Nodes with Steady Smooth Transitions (Zero Spring Bounce) */}
         <g>
           <AnimatePresence initial={false}>
             {nodes.map((node) => {
@@ -796,21 +793,19 @@ function StageSvgCanvas({
               return (
                 <motion.g
                   key={node.id}
-                  initial={{ opacity: 0, scale: 0.82, y: node.y - 16, x: node.x }}
-                  animate={{ opacity, scale: 1, y: node.y, x: node.x }}
-                  exit={{ opacity: 0, scale: 0.78, y: node.y - 12 }}
+                  initial={{ opacity: 0, y: node.y, x: node.x }}
+                  animate={{ opacity, y: node.y, x: node.x }}
+                  exit={{ opacity: 0 }}
                   transition={{
-                    type: 'spring',
-                    stiffness: 250,
-                    damping: 24,
-                    mass: 0.9,
+                    duration: 0.22,
+                    ease: [0.16, 1, 0.3, 1],
                   }}
                 >
                   {node.highlighted && (
                     <motion.ellipse
-                      initial={{ opacity: 0, scale: 0.88 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                       cx="0"
                       cy="34"
                       rx={node.shape === 'kernel' ? 96 : 56}
@@ -825,39 +820,31 @@ function StageSvgCanvas({
 
                   {renderIsoShape(node)}
 
-                  <AnimatePresence mode="wait">
-                    {node.callout && (
-                      <motion.g
-                        key={node.callout}
-                        initial={{ opacity: 0, scale: 0.84, y: -48 }}
-                        animate={{ opacity: 1, scale: 1, y: -56 }}
-                        exit={{ opacity: 0, scale: 0.86, y: -62 }}
-                        transition={{ type: 'spring', stiffness: 340, damping: 24 }}
+                  {node.callout && (
+                    <g transform="translate(0, -56)">
+                      <rect
+                        x={-(node.callout.length * 3.9 + 12)}
+                        y="-12"
+                        width={node.callout.length * 7.8 + 24}
+                        height="23"
+                        rx="7"
+                        fill="var(--iso-callout-bg)"
+                        stroke="var(--iso-callout-border)"
+                        strokeWidth="1.5"
+                      />
+                      <text
+                        x="0"
+                        y="3"
+                        textAnchor="middle"
+                        fontSize="11"
+                        fontWeight="600"
+                        fontFamily="JetBrains Mono, monospace"
+                        fill="var(--iso-callout-text)"
                       >
-                        <rect
-                          x={-(node.callout.length * 3.9 + 12)}
-                          y="-12"
-                          width={node.callout.length * 7.8 + 24}
-                          height="23"
-                          rx="7"
-                          fill="var(--iso-callout-bg)"
-                          stroke="var(--iso-callout-border)"
-                          strokeWidth="1.5"
-                        />
-                        <text
-                          x="0"
-                          y="3"
-                          textAnchor="middle"
-                          fontSize="11"
-                          fontWeight="600"
-                          fontFamily="JetBrains Mono, monospace"
-                          fill="var(--iso-callout-text)"
-                        >
-                          {node.callout}
-                        </text>
-                      </motion.g>
-                    )}
-                  </AnimatePresence>
+                        {node.callout}
+                      </text>
+                    </g>
+                  )}
 
                   {typeof node.loadPercent === 'number' && (
                     <g transform="translate(-38, -48)">
@@ -925,53 +912,45 @@ function StageSvgCanvas({
                       </text>
                     )}
 
-                    <AnimatePresence mode="wait">
-                      {node.status && node.statusLabel && (
-                        <motion.g
-                          key={`${node.status}-${node.statusLabel}`}
-                          initial={{ opacity: 0, scale: 0.84, y: 29 }}
-                          animate={{ opacity: 1, scale: 1, y: 35 }}
-                          exit={{ opacity: 0, scale: 0.86, y: 39 }}
-                          transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+                    {node.status && node.statusLabel && (
+                      <g transform="translate(0, 35)">
+                        <rect
+                          x={-(node.statusLabel.length * 3.9 + 17)}
+                          y="-10.5"
+                          width={node.statusLabel.length * 7.8 + 34}
+                          height="20"
+                          rx="5"
+                          fill={
+                            node.status === 'confirm'
+                              ? 'var(--color-confirm-soft)'
+                              : 'var(--color-alert-soft)'
+                          }
+                          stroke={
+                            node.status === 'confirm'
+                              ? 'var(--color-confirm)'
+                              : 'var(--color-alert)'
+                          }
+                          strokeWidth="1.4"
+                        />
+                        <text
+                          x="0"
+                          y="3.2"
+                          textAnchor="middle"
+                          fontSize="10.5"
+                          fontWeight="700"
+                          fontFamily="JetBrains Mono, monospace"
+                          fill={
+                            node.status === 'confirm'
+                              ? 'var(--color-confirm)'
+                              : 'var(--color-alert)'
+                          }
                         >
-                          <rect
-                            x={-(node.statusLabel.length * 3.9 + 17)}
-                            y="-10.5"
-                            width={node.statusLabel.length * 7.8 + 34}
-                            height="20"
-                            rx="5"
-                            fill={
-                              node.status === 'confirm'
-                                ? 'var(--color-confirm-soft)'
-                                : 'var(--color-alert-soft)'
-                            }
-                            stroke={
-                              node.status === 'confirm'
-                                ? 'var(--color-confirm)'
-                                : 'var(--color-alert)'
-                            }
-                            strokeWidth="1.4"
-                          />
-                          <text
-                            x="0"
-                            y="3.2"
-                            textAnchor="middle"
-                            fontSize="10.5"
-                            fontWeight="700"
-                            fontFamily="JetBrains Mono, monospace"
-                            fill={
-                              node.status === 'confirm'
-                                ? 'var(--color-confirm)'
-                                : 'var(--color-alert)'
-                            }
-                          >
-                            {node.status === 'confirm'
-                              ? `✓ ${node.statusLabel}`
-                              : `▲ ${node.statusLabel}`}
-                          </text>
-                        </motion.g>
-                      )}
-                    </AnimatePresence>
+                          {node.status === 'confirm'
+                            ? `✓ ${node.statusLabel}`
+                            : `▲ ${node.statusLabel}`}
+                        </text>
+                      </g>
+                    )}
                   </g>
                 </motion.g>
               );
@@ -1043,6 +1022,7 @@ export function IsometricStage({
   stepCaption,
 }: IsometricStageProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (!isExpanded) return;
@@ -1059,8 +1039,8 @@ export function IsometricStage({
         data-testid="isometric-stage"
         className="card-paper rounded-2xl overflow-hidden flex flex-col xl:flex-1 xl:min-h-0"
       >
-        {/* Stage Top Bar: Compact Live Metrics (Smooth Value Transitions) + Controls */}
-        <div className="px-3.5 py-2.5 border-b border-[var(--color-sand)] bg-[var(--color-paper)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        {/* Stage Top Bar: Rock-Solid Live Metrics + Playback Controls */}
+        <div className="px-2.5 sm:px-3 py-2 border-b border-[var(--color-sand)] bg-[var(--color-paper)] flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 min-h-[50px] shrink-0">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             {metrics.map((metric) => {
               const valueColor =
@@ -1075,57 +1055,50 @@ export function IsometricStage({
               return (
                 <div
                   key={metric.label}
-                  className="px-2.5 py-1 rounded-lg bg-[var(--color-canvas)] border border-[var(--color-sand-strong)] overflow-hidden"
+                  className="px-2 py-1 rounded-lg bg-[var(--color-canvas)] border border-[var(--color-sand-strong)] min-w-[68px] sm:min-w-[72px]"
                 >
-                  <div className="text-[10px] font-semibold tracking-wide text-[var(--color-ink-muted)] leading-none">
+                  <div className="text-[10px] font-semibold tracking-wide text-[var(--color-ink-muted)] leading-none whitespace-nowrap">
                     {metric.label}
                   </div>
-                  <div className="relative mt-0.5 min-h-[15px]">
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.div
-                        key={metric.value}
-                        initial={{ opacity: 0, y: -5 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 5 }}
-                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                        className={`text-[11.5px] font-mono font-semibold tabular-nums leading-tight ${valueColor}`}
-                      >
-                        {metric.value}
-                      </motion.div>
-                    </AnimatePresence>
+                  <div
+                    className={`mt-0.5 text-[11px] font-mono font-semibold tabular-nums leading-tight whitespace-nowrap ${valueColor}`}
+                  >
+                    {metric.value}
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={onToggleAutoPlay}
               aria-pressed={isAutoPlaying}
-              className={`tactile-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+              className={`tactile-btn inline-flex items-center justify-center gap-1 flex-1 sm:flex-initial sm:min-w-[86px] h-8 px-2 rounded-lg text-[11px] sm:text-[11.5px] font-semibold whitespace-nowrap leading-none ${
                 isAutoPlaying
                   ? 'bg-[var(--color-marigold)] text-[#1f120a]'
                   : 'bg-[var(--color-paper)] text-[var(--color-ink)]'
               }`}
             >
-              <FastForward className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{isAutoPlaying ? 'Playing' : 'Auto-Play'}</span>
+              <FastForward className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {isAutoPlaying ? t(UI_TEXT.learn.playing) : t(UI_TEXT.learn.autoPlay)}
+              </span>
             </button>
             <button
               type="button"
               onClick={onReplay}
-              className="tactile-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--color-paper)] text-xs font-semibold text-[var(--color-ink)] whitespace-nowrap"
+              className="tactile-btn inline-flex items-center justify-center gap-1 flex-1 sm:flex-initial sm:min-w-[74px] h-8 px-2 rounded-lg bg-[var(--color-paper)] text-[11px] sm:text-[11.5px] font-semibold text-[var(--color-ink)] whitespace-nowrap leading-none"
             >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Replay</span>
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{t(UI_TEXT.learn.replay)}</span>
             </button>
             <button
               type="button"
               onClick={onTogglePause}
               aria-pressed={isPaused}
-              className={`tactile-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+              className={`tactile-btn inline-flex items-center justify-center gap-1 flex-1 sm:flex-initial sm:min-w-[80px] h-8 px-2 rounded-lg text-[11px] sm:text-[11.5px] font-semibold whitespace-nowrap leading-none ${
                 isPaused
                   ? 'bg-[var(--color-marigold-soft)] text-[var(--color-ink)]'
                   : 'bg-[var(--color-paper)] text-[var(--color-ink)]'
@@ -1133,13 +1106,13 @@ export function IsometricStage({
             >
               {isPaused ? (
                 <>
-                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Resume</span>
+                  <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t(UI_TEXT.learn.resume)}</span>
                 </>
               ) : (
                 <>
-                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Pause</span>
+                  <Pause className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t(UI_TEXT.learn.pause)}</span>
                 </>
               )}
             </button>
@@ -1155,8 +1128,8 @@ export function IsometricStage({
           </div>
         </div>
 
-        {/* Main Responsive Isometric SVG Canvas with Smooth Auto-Zooming Camera */}
-        <div className="relative w-full aspect-[868/524] xl:aspect-auto xl:flex-1 xl:min-h-[240px] bg-[var(--color-paper)] overflow-hidden">
+        {/* Main Responsive Isometric SVG Canvas */}
+        <div className="relative w-full aspect-[4/3] sm:aspect-[868/524] xl:aspect-auto xl:flex-1 xl:min-h-[240px] bg-[var(--color-paper)] overflow-hidden">
           <StageSvgCanvas
             lessonId={lessonId}
             nodes={nodes}
@@ -1189,81 +1162,71 @@ export function IsometricStage({
         </div>
       </div>
 
-      {/* Expanded Fullscreen Diagram Modal with Smooth Backdrop & Spring Scale */}
-      <AnimatePresence>
-        {isExpanded && (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Expanded architecture diagram"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-xs"
-            onClick={() => setIsExpanded(false)}
+      {/* Expanded Fullscreen Diagram Modal */}
+      {isExpanded && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t(UI_TEXT.learn.fullDiagram)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-xs"
+          onClick={() => setIsExpanded(false)}
+        >
+          <div
+            className="w-full max-w-[1360px] h-[88dvh] card-paper rounded-2xl overflow-hidden flex flex-col shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
           >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 8 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-              className="w-full max-w-[1360px] h-[88dvh] card-paper rounded-2xl overflow-hidden flex flex-col shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="px-4 py-3 border-b border-[var(--color-sand-strong)] bg-[var(--color-canvas)] flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <span className="text-sm font-bold text-[var(--color-ink)] truncate block">
-                    {stepCaption ?? 'Architecture Diagram'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {onPrevStep && (
-                    <button
-                      type="button"
-                      onClick={onPrevStep}
-                      disabled={!canPrevStep}
-                      className="tactile-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--color-paper)] text-xs font-bold text-[var(--color-ink)]"
-                    >
-                      <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                      Back
-                    </button>
-                  )}
-                  {onNextStep && (
-                    <button
-                      type="button"
-                      onClick={onNextStep}
-                      disabled={!canNextStep}
-                      className="tactile-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--color-marigold)] text-xs font-bold text-[#1f120a]"
-                    >
-                      Next
-                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  )}
+            <div className="px-4 py-3 border-b border-[var(--color-sand-strong)] bg-[var(--color-canvas)] flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-sm font-bold text-[var(--color-ink)] truncate block">
+                  {stepCaption ?? t(UI_TEXT.learn.fullDiagram)}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {onPrevStep && (
                   <button
                     type="button"
-                    onClick={() => setIsExpanded(false)}
-                    aria-label="Close expanded diagram"
-                    className="tactile-btn inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--color-paper)] text-[var(--color-ink)]"
+                    onClick={onPrevStep}
+                    disabled={!canPrevStep}
+                    className="tactile-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--color-paper)] text-xs font-bold text-[var(--color-ink)]"
                   >
-                    <X className="w-4 h-4" aria-hidden="true" />
+                    <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    {t(UI_TEXT.learn.back)}
                   </button>
-                </div>
+                )}
+                {onNextStep && (
+                  <button
+                    type="button"
+                    onClick={onNextStep}
+                    disabled={!canNextStep}
+                    className="tactile-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--color-marigold)] text-xs font-bold text-[#1f120a]"
+                  >
+                    {t(UI_TEXT.learn.next)}
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsExpanded(false)}
+                  aria-label={t(UI_TEXT.learn.close)}
+                  className="tactile-btn inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--color-paper)] text-[var(--color-ink)]"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
               </div>
-              <div className="flex-1 min-h-0 bg-[var(--color-paper)] p-2">
-                <StageSvgCanvas
-                  lessonId={lessonId}
-                  nodes={nodes}
-                  edges={edges}
-                  isPaused={isPaused}
-                  replayKey={replayKey}
-                  idPrefix="modal"
-                />
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+            <div className="flex-1 min-h-0 bg-[var(--color-paper)] p-2">
+              <StageSvgCanvas
+                lessonId={lessonId}
+                nodes={nodes}
+                edges={edges}
+                isPaused={isPaused}
+                replayKey={replayKey}
+                idPrefix="modal"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

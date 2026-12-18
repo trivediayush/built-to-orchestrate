@@ -1,8 +1,6 @@
 {
   "name": "Built to Orchestrate",
-  "description": "Interactive visual guide to Linux, Networking & Load Balancing, Containers & Kubernetes (Docker, Podman, containerd, K3s, kind, EKS, AKS), and Production Security.",
+  "description": "Interactive visual learning platform for Linux, Networking, Load Balancing, Containers, Kubernetes (CKA & CKS), and Production Security — built for both engineers and beginners in English and Hindi.",
   "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
