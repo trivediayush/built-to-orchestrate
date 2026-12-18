@@ -105,7 +105,7 @@ export default function App() {
     () => parseHashRoute(window.location.hash, ALL_LESSONS),
     []
   );
-  const { t, getModuleTitle, getLessonTitle, getLessonSubtitle } = useLanguage();
+  const { t, getLessonTitle, getLessonSubtitle } = useLanguage();
 
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [activeView, setActiveView] = useState<AppView>(() => detectInitialView());
