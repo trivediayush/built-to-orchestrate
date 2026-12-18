@@ -36,6 +36,8 @@ import {
   type LbSimState,
 } from '../logic/loadBalancerSimulator';
 import type { ClusterSimState, PlatformId, SimPod } from '../types/course';
+import { useLanguage } from '../i18n/LanguageContext';
+import { UI_TEXT } from '../i18n/translations';
 
 type LabMode = 'cluster' | 'load-balancer';
 
@@ -76,6 +78,7 @@ function getPodVisual(pod: SimPod) {
 }
 
 export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps) {
+  const { t } = useLanguage();
   const [labMode, setLabMode] = useState<LabMode>('cluster');
 
   // --- Cluster Orchestrator State ---
@@ -127,60 +130,60 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
   const algoMeta = LB_ALGORITHM_META[lb.algorithm];
 
   return (
-    <main className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 space-y-5">
+    <main className="max-w-[1440px] mx-auto px-3.5 sm:px-4 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
       {/* Header + 2-Lab Switcher */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3.5 sm:gap-4">
         <div className="space-y-1">
           <div className="text-xs font-mono font-semibold text-[var(--color-plum-deep)]">
             {labMode === 'cluster'
-              ? 'Interactive Reconciliation & Fault Sandbox'
-              : 'Interactive L4 / L7 Traffic Distribution & Failover Sandbox'}
+              ? t(UI_TEXT.lab.kickerCluster)
+              : t(UI_TEXT.lab.kickerLb)}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-ink)]">
             {labMode === 'cluster'
-              ? 'Cluster & Container Lab'
-              : 'Load Balancer Algorithm Simulator'}
+              ? t(UI_TEXT.lab.titleCluster)
+              : t(UI_TEXT.lab.titleLb)}
           </h1>
           <p className="text-sm text-[var(--color-ink-body)]">
             {labMode === 'cluster'
-              ? 'Scale workloads, roll out v2 images, inject OOMKilled / CrashLoopBackOff alerts, or take a worker node offline to watch real reconciliation.'
-              : 'Dispatch live requests across Round Robin, Weighted RR, Least Connections, and Consistent Hashing — toggle backend health to verify instant failover.'}
+              ? t(UI_TEXT.lab.subtitleCluster)
+              : t(UI_TEXT.lab.subtitleLb)}
           </p>
         </div>
 
-        {/* Clean 2-Lab Mode Tabs */}
+        {/* Clean 2-Lab Mode Tabs (reserved border prevents shift) */}
         <div
           role="tablist"
           aria-label="Choose interactive lab"
-          className="inline-flex items-center gap-1.5 p-1.5 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)] shrink-0 self-start xl:self-end"
+          className="grid grid-cols-[1.18fr_0.92fr] sm:inline-flex items-center gap-1.5 p-1.5 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)] shrink-0 w-full sm:w-auto xl:self-end"
         >
           <button
             type="button"
             role="tab"
             aria-selected={labMode === 'cluster'}
             onClick={() => setLabMode('cluster')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+            className={`inline-flex items-center justify-center gap-1 sm:gap-2 h-9 px-2 sm:px-3.5 rounded-lg text-[11px] sm:text-xs font-bold leading-none border whitespace-nowrap transition-colors ${
               labMode === 'cluster'
-                ? 'bg-[var(--color-marigold)] text-[#1f120a] border border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
-                : 'text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
+                ? 'bg-[var(--color-marigold)] text-[#1f120a] border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
+                : 'bg-transparent text-[var(--color-ink-body)] border-transparent hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
             }`}
           >
-            <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-            Cluster Orchestrator
+            <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{t(UI_TEXT.lab.clusterTab)}</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={labMode === 'load-balancer'}
             onClick={() => setLabMode('load-balancer')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+            className={`inline-flex items-center justify-center gap-1 sm:gap-2 h-9 px-2 sm:px-3.5 rounded-lg text-[11px] sm:text-xs font-bold leading-none border whitespace-nowrap transition-colors ${
               labMode === 'load-balancer'
-                ? 'bg-[#7c3aed] text-white border border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
-                : 'text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
+                ? 'bg-[#7c3aed] text-white border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
+                : 'bg-transparent text-[var(--color-ink-body)] border-transparent hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
             }`}
           >
-            <GitFork className="w-3.5 h-3.5" aria-hidden="true" />
-            Load Balancer Simulator
+            <GitFork className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{t(UI_TEXT.lab.lbTab)}</span>
           </button>
         </div>
       </div>
@@ -191,14 +194,14 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
       {labMode === 'cluster' && (
         <>
           {/* Platform Switcher */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 sm:gap-3">
             <span className="text-xs font-semibold text-[var(--color-ink-body)]">
               Target Runtime / Distribution:
             </span>
             <div
               role="group"
               aria-label="Choose runtime or Kubernetes distribution"
-              className="flex items-center gap-1 p-1.5 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)] overflow-x-auto"
+              className="grid grid-cols-4 sm:flex sm:items-center gap-1 p-1.5 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)] w-full sm:w-auto"
             >
               {PLATFORMS.map((p) => {
                 const active = sim.platform === p.id;
@@ -207,10 +210,10 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                     key={p.id}
                     type="button"
                     onClick={() => handleSwitchPlatform(p.id)}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
+                    className={`h-8 sm:h-auto px-1.5 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border whitespace-nowrap text-center transition-colors ${
                       active
-                        ? 'bg-[var(--color-marigold)] text-[#1f120a] border border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
-                        : 'text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
+                        ? 'bg-[var(--color-marigold)] text-[#1f120a] border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
+                        : 'bg-transparent text-[var(--color-ink-body)] border-transparent hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
                     }`}
                   >
                     {p.shortName}
@@ -221,72 +224,75 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
           </div>
 
           {/* Action Control Bar */}
-          <div className="card-paper rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="card-paper rounded-2xl p-3.5 sm:p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5">
               {/* Replica Stepper */}
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--color-canvas)] border border-[var(--color-sand-strong)]">
+              <div className="inline-flex items-center justify-between sm:justify-start gap-2 h-9 px-3 rounded-xl bg-[var(--color-canvas)] border border-[var(--color-sand-strong)]">
                 <span className="text-xs font-semibold text-[var(--color-ink-muted)]">
                   Replicas
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setSim((s) => scaleCluster(s, s.desiredReplicas - 1))}
-                  disabled={sim.desiredReplicas <= 1}
-                  aria-label="Scale down replicas"
-                  className="p-1 rounded-md bg-[var(--color-paper)] border border-[var(--color-btn-border)] text-[var(--color-ink)] disabled:opacity-40"
-                >
-                  <Minus className="w-3.5 h-3.5" />
-                </button>
-                <span
-                  data-testid="lab-desired-replicas"
-                  className="w-5 text-center text-sm font-mono font-bold tabular-nums"
-                >
-                  {sim.desiredReplicas}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSim((s) => scaleCluster(s, s.desiredReplicas + 1))}
-                  disabled={sim.desiredReplicas >= 6}
-                  aria-label="Scale up replicas"
-                  className="p-1 rounded-md bg-[var(--color-paper)] border border-[var(--color-btn-border)] text-[var(--color-ink)] disabled:opacity-40"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSim((s) => scaleCluster(s, s.desiredReplicas - 1))}
+                    disabled={sim.desiredReplicas <= 1}
+                    aria-label="Scale down replicas"
+                    className="p-1 rounded-md bg-[var(--color-paper)] border border-[var(--color-btn-border)] text-[var(--color-ink)] disabled:opacity-40"
+                  >
+                    <Minus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                  </button>
+                  <span
+                    data-testid="lab-desired-replicas"
+                    className="w-4 sm:w-5 text-center text-sm font-mono font-bold tabular-nums"
+                  >
+                    {sim.desiredReplicas}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSim((s) => scaleCluster(s, s.desiredReplicas + 1))}
+                    disabled={sim.desiredReplicas >= 6}
+                    aria-label="Scale up replicas"
+                    className="p-1 rounded-md bg-[var(--color-paper)] border border-[var(--color-btn-border)] text-[var(--color-ink)] disabled:opacity-40"
+                  >
+                    <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                  </button>
+                </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => setSim((s) => triggerRollingUpdate(s))}
-                className="tactile-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--color-plum-soft)] text-xs font-bold text-[var(--color-ink)] whitespace-nowrap"
+                className="tactile-btn inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-xl bg-[var(--color-plum-soft)] text-xs font-bold text-[var(--color-ink)] whitespace-nowrap"
               >
                 <RefreshCw
-                  className="w-3.5 h-3.5 text-[var(--color-plum-deep)]"
+                  className="w-3.5 h-3.5 text-[var(--color-plum-deep)] shrink-0"
                   aria-hidden="true"
                 />
-                Rollout {sim.targetVersion === 'v1' ? 'v1 → v2' : 'v2 → v1'}
+                <span>Rollout {sim.targetVersion === 'v1' ? 'v1 → v2' : 'v2 → v1'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setSim((s) => injectPodFault(s, 'OOMKilled'))}
-                className="tactile-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--color-alert-soft)] text-xs font-bold text-[var(--color-alert)] whitespace-nowrap"
+                className="tactile-btn inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-xl bg-[var(--color-alert-soft)] text-xs font-bold text-[var(--color-alert)] whitespace-nowrap"
               >
-                <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-                Inject OOMKilled
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Inject OOMKilled</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setSim((s) => injectPodFault(s, 'CrashLoopBackOff'))}
-                className="tactile-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--color-alert-soft)] text-xs font-bold text-[var(--color-alert)] whitespace-nowrap"
+                className="tactile-btn inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-xl bg-[var(--color-alert-soft)] text-xs font-bold text-[var(--color-alert)] whitespace-nowrap"
               >
-                <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-                Trigger CrashLoop
+                <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Trigger CrashLoop</span>
               </button>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--color-ink)] cursor-pointer">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--color-sand)]">
+              <label className="col-span-2 sm:col-span-1 inline-flex items-center justify-between sm:justify-start gap-2 h-9 sm:h-auto px-3 sm:px-0 rounded-xl sm:rounded-none bg-[var(--color-canvas)] sm:bg-transparent border sm:border-0 border-[var(--color-sand-strong)] text-xs font-semibold text-[var(--color-ink)] cursor-pointer">
+                <span>Auto-Reconcile</span>
                 <input
                   type="checkbox"
                   checked={sim.autoHealEnabled}
@@ -295,13 +301,12 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                   }
                   className="accent-[var(--color-plum)] w-4 h-4"
                 />
-                Auto-Reconcile
               </label>
 
               <button
                 type="button"
                 onClick={() => setSim((s) => reconcileCluster(s))}
-                className="tactile-btn px-3 py-1.5 rounded-lg bg-[var(--color-marigold)] text-xs font-bold text-[#1f120a] whitespace-nowrap"
+                className="tactile-btn inline-flex items-center justify-center h-9 sm:h-auto px-3 py-1.5 rounded-xl sm:rounded-lg bg-[var(--color-marigold)] text-xs font-bold text-[#1f120a] whitespace-nowrap"
               >
                 Step Loop
               </button>
@@ -309,7 +314,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
               <button
                 type="button"
                 onClick={() => setSim(createInitialCluster(sim.platform, 3))}
-                className="tactile-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--color-paper)] text-xs font-semibold text-[var(--color-ink)] whitespace-nowrap"
+                className="tactile-btn inline-flex items-center justify-center gap-1 h-9 sm:h-auto px-3 py-1.5 rounded-xl sm:rounded-lg bg-[var(--color-paper)] text-xs font-semibold text-[var(--color-ink)] whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Reset
@@ -576,13 +581,13 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
       {labMode === 'load-balancer' && (
         <>
           {/* Algorithm Picker + Dispatch Bar */}
-          <div className="card-paper rounded-2xl p-4 space-y-4">
+          <div className="card-paper rounded-2xl p-3.5 sm:p-4 space-y-3.5 sm:space-y-4">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               {/* Algorithm Radio Group */}
               <div
                 role="group"
                 aria-label="Choose load balancing algorithm"
-                className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)]"
+                className="grid grid-cols-2 sm:inline-flex sm:flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)]"
               >
                 {LB_ALGORITHMS.map((alg) => {
                   const active = lb.algorithm === alg;
@@ -592,7 +597,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                       type="button"
                       onClick={() => setLb((prev) => setLbAlgorithm(prev, alg))}
                       aria-pressed={active}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+                      className={`h-8 sm:h-auto px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all ${
                         active
                           ? 'bg-[var(--color-marigold)] text-[#1f120a] border border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
                           : 'text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
@@ -605,16 +610,16 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
               </div>
 
               {/* Dispatch Controls */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                 {lb.algorithm === 'consistent-hash' && (
-                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink)]">
+                  <label className="col-span-2 sm:col-span-1 inline-flex items-center justify-between sm:justify-start gap-2 text-xs font-semibold text-[var(--color-ink)]">
                     <span>Key:</span>
                     <input
                       type="text"
                       value={hashKeyInput}
                       onChange={(e) => setHashKeyInput(e.target.value)}
                       placeholder="user-42"
-                      className="w-28 px-2.5 py-1.5 rounded-lg bg-[var(--color-canvas)] border border-[var(--color-sand-strong)] text-xs font-mono font-semibold text-[var(--color-ink)] focus:outline-2 focus:outline-[var(--color-plum)]"
+                      className="flex-1 sm:flex-initial sm:w-28 px-2.5 py-1.5 rounded-lg bg-[var(--color-canvas)] border border-[var(--color-sand-strong)] text-xs font-mono font-semibold text-[var(--color-ink)] focus:outline-2 focus:outline-[var(--color-plum)]"
                     />
                   </label>
                 )}
@@ -630,10 +635,10 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                       )
                     )
                   }
-                  className="tactile-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--color-marigold)] text-xs font-bold text-[#1f120a] whitespace-nowrap"
+                  className="tactile-btn inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-[var(--color-marigold)] text-xs font-bold text-[#1f120a] whitespace-nowrap"
                 >
-                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                  Send +1 Request
+                  <Send className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Send +1 Request</span>
                 </button>
 
                 <button
@@ -648,16 +653,16 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                       )
                     )
                   }
-                  className="tactile-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--color-plum-soft)] text-xs font-bold text-[var(--color-ink)] whitespace-nowrap"
+                  className="tactile-btn inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-[var(--color-plum-soft)] text-xs font-bold text-[var(--color-ink)] whitespace-nowrap"
                 >
-                  <Activity className="w-3.5 h-3.5 text-[var(--color-plum-deep)]" aria-hidden="true" />
-                  Send +10 Burst
+                  <Activity className="w-3.5 h-3.5 text-[var(--color-plum-deep)] shrink-0" aria-hidden="true" />
+                  <span>Send +10 Burst</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setLb((prev) => drainActiveConnections(prev))}
-                  className="tactile-btn px-3 py-2 rounded-xl bg-[var(--color-paper)] text-xs font-semibold text-[var(--color-ink)] whitespace-nowrap"
+                  className="tactile-btn inline-flex items-center justify-center h-9 px-3 rounded-xl bg-[var(--color-paper)] text-xs font-semibold text-[var(--color-ink)] whitespace-nowrap"
                 >
                   Drain Active Conns
                 </button>
@@ -665,10 +670,10 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                 <button
                   type="button"
                   onClick={() => setLb(createInitialLbState(lb.algorithm))}
-                  className="tactile-btn inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[var(--color-paper)] text-xs font-semibold text-[var(--color-ink)] whitespace-nowrap"
+                  className="tactile-btn inline-flex items-center justify-center gap-1 h-9 px-3 rounded-xl bg-[var(--color-paper)] text-xs font-semibold text-[var(--color-ink)] whitespace-nowrap"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                  Reset
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Reset</span>
                 </button>
               </div>
             </div>

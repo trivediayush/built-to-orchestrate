@@ -10,7 +10,7 @@ export type PlatformId =
 
 export type PlatformScope = 'container' | 'orchestrator';
 
-export type AppView = 'learn' | 'compare' | 'lab' | 'cheatsheets';
+export type AppView = 'explore' | 'learn' | 'compare' | 'lab' | 'cheatsheets';
 
 export type NodeAccent =
   | 'marigold'

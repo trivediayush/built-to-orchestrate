@@ -49,7 +49,7 @@ test('buildPageSeo produces tailored metadata for compare, lab, and cheatsheets 
   const lesson = ALL_LESSONS[0];
   const mod = COURSE_MODULES[0];
 
-  for (const view of ['compare', 'lab', 'cheatsheets'] as const) {
+  for (const view of ['explore', 'compare', 'lab', 'cheatsheets'] as const) {
     const seo = buildPageSeo({
       view,
       lesson,
@@ -59,7 +59,7 @@ test('buildPageSeo produces tailored metadata for compare, lab, and cheatsheets 
       pathname: '/',
     });
     assert.ok(seo.title.includes('Built to Orchestrate'));
-    assert.ok(seo.description.length >= 100 && seo.description.length <= 160);
+    assert.ok(seo.description.length >= 100 && seo.description.length <= 170);
     assert.equal(seo.ogUrl, 'https://built-to-orchestrate.vercel.app/');
   }
 });

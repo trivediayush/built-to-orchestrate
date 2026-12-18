@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Check, Copy, HelpCircle } from 'lucide-react';
 import { CHEATSHEET_GROUPS, QUIZ_QUESTIONS } from '../data/cheatsheets';
 import type { CheatsheetGroup } from '../types/course';
+import { useLanguage } from '../i18n/LanguageContext';
+import { UI_TEXT } from '../i18n/translations';
 
 type CategoryFilter = 'All' | CheatsheetGroup['category'];
 
@@ -16,6 +18,7 @@ const CATEGORIES: CategoryFilter[] = [
 ];
 
 export function CheatsheetsView() {
+  const { t, localizeProse } = useLanguage();
   const [category, setCategory] = useState<CategoryFilter>('All');
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -43,22 +46,22 @@ export function CheatsheetsView() {
   ).length;
 
   return (
-    <main className="max-w-[1380px] mx-auto px-4 lg:px-8 py-6 space-y-8">
+    <main className="max-w-[1380px] mx-auto px-3.5 sm:px-4 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">
       {/* Header & Category Filter */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3.5 sm:gap-4">
         <div className="space-y-1">
           <div className="text-xs font-mono font-semibold text-[var(--color-plum-deep)]">
-            Field Reference &amp; Internals Mastery Check
+            {t(UI_TEXT.cheatsheets.kicker)}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-ink)]">
-            Cheatsheets &amp; Scenario Practice
+            {t(UI_TEXT.cheatsheets.title)}
           </h1>
           <p className="text-sm text-[var(--color-ink-body)] max-w-xl">
-            Production CLI recipes for Linux, Networking, Load Balancing, Docker, Podman, kubectl, K3s, kind, EKS, and AKS — paired with hands-on internals checks.
+            {t(UI_TEXT.cheatsheets.subtitle)}
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)] overflow-x-auto max-w-full shrink-0">
+        <div className="flex flex-wrap items-center gap-1 p-1.5 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)] max-w-full shrink-0">
           {CATEGORIES.map((cat) => {
             const active = category === cat;
             return (
@@ -66,13 +69,13 @@ export function CheatsheetsView() {
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold border whitespace-nowrap transition-colors ${
                   active
-                    ? 'bg-[var(--color-marigold)] text-[#1f120a] border border-[var(--color-btn-border)]'
-                    : 'text-[var(--color-ink-body)] hover:text-[var(--color-ink)]'
+                    ? 'bg-[var(--color-marigold)] text-[#1f120a] border-[var(--color-btn-border)]'
+                    : 'bg-transparent text-[var(--color-ink-body)] border-transparent hover:text-[var(--color-ink)]'
                 }`}
               >
-                {cat}
+                {cat === 'All' ? t(UI_TEXT.cheatsheets.all) : cat}
               </button>
             );
           })}
@@ -80,18 +83,18 @@ export function CheatsheetsView() {
       </div>
 
       {/* Cheatsheet Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         {visibleGroups.map((group) => (
-          <section key={group.id} className="card-paper rounded-2xl p-5 space-y-4">
+          <section key={group.id} className="card-paper rounded-2xl p-4 sm:p-5 space-y-3.5 sm:space-y-4 min-w-0">
             <div>
               <div className="text-xs font-mono font-semibold text-[var(--color-orchid-deep)]">
                 {group.category}
               </div>
               <h2 className="text-lg font-bold text-[var(--color-ink)] mt-0.5">
-                {group.title}
+                {localizeProse(group.title)}
               </h2>
               <p className="text-xs text-[var(--color-ink-body)] mt-1">
-                {group.description}
+                {localizeProse(group.description)}
               </p>
             </div>
 
@@ -101,12 +104,12 @@ export function CheatsheetsView() {
                 return (
                   <li
                     key={item.cmd}
-                    className="p-3 rounded-xl bg-[var(--color-canvas)] border border-[var(--color-sand-strong)] space-y-1.5"
+                    className="p-3 rounded-xl bg-[var(--color-canvas)] border border-[var(--color-sand-strong)] space-y-2 min-w-0"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <code className="text-xs font-mono font-semibold text-[var(--color-ink)] break-all">
-                        {item.cmd}
-                      </code>
+                      <p className="text-xs font-semibold text-[var(--color-ink)] leading-snug">
+                        {localizeProse(item.purpose)}
+                      </p>
                       <button
                         type="button"
                         onClick={() => handleCopy(item.cmd)}
@@ -120,20 +123,24 @@ export function CheatsheetsView() {
                         {isCopied ? (
                           <>
                             <Check className="w-3 h-3" aria-hidden="true" />
-                            Copied
+                            {t(UI_TEXT.cheatsheets.copied)}
                           </>
                         ) : (
                           <>
                             <Copy className="w-3 h-3" aria-hidden="true" />
-                            Copy
+                            {t(UI_TEXT.cheatsheets.copy)}
                           </>
                         )}
                       </button>
                     </div>
-                    <p className="text-xs text-[var(--color-ink-body)]">{item.purpose}</p>
+                    <div className="overflow-x-auto no-scrollbar rounded-lg bg-[var(--color-cream)] border border-[var(--color-sand)] px-2.5 py-1.5">
+                      <code className="text-[11.5px] sm:text-xs font-mono font-semibold text-[var(--color-ink)] whitespace-pre">
+                        {item.cmd}
+                      </code>
+                    </div>
                     {item.note && (
                       <p className="text-[11px] font-medium text-[var(--color-plum-deep)]">
-                        Note: {item.note}
+                        {t(UI_TEXT.cheatsheets.note)} {localizeProse(item.note)}
                       </p>
                     )}
                   </li>
@@ -150,12 +157,13 @@ export function CheatsheetsView() {
           <div className="flex items-center gap-2">
             <HelpCircle className="w-5 h-5 text-[var(--color-plum)]" aria-hidden="true" />
             <h2 className="text-xl font-bold text-[var(--color-ink)]">
-              Internals Scenario Practice
+              {t(UI_TEXT.cheatsheets.practiceTitle)}
             </h2>
           </div>
           <div className="flex items-center gap-3">
             <span className="text-xs font-mono font-semibold tabular-nums text-[var(--color-ink-body)]">
-              Score: {correctCount} / {QUIZ_QUESTIONS.length} ({answeredCount} answered)
+              {t(UI_TEXT.cheatsheets.score)} {correctCount} / {QUIZ_QUESTIONS.length} ({answeredCount}{' '}
+              {t(UI_TEXT.cheatsheets.answered)})
             </span>
             {answeredCount > 0 && (
               <button
@@ -163,7 +171,7 @@ export function CheatsheetsView() {
                 onClick={() => setAnswers({})}
                 className="px-2.5 py-1 rounded-lg border border-[var(--color-sand-strong)] bg-[var(--color-paper)] text-xs font-semibold text-[var(--color-ink-body)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)] transition-colors"
               >
-                Reset Quiz
+                {t(UI_TEXT.cheatsheets.resetQuiz)}
               </button>
             )}
           </div>
@@ -177,11 +185,13 @@ export function CheatsheetsView() {
             return (
               <div key={q.id} className="card-paper rounded-2xl p-5 space-y-3.5">
                 <div className="flex items-center justify-between text-xs font-mono text-[var(--color-ink-muted)]">
-                  <span>Question {qIdx + 1}</span>
+                  <span>
+                    {t(UI_TEXT.cheatsheets.question)} {qIdx + 1}
+                  </span>
                   <span className="font-semibold text-[var(--color-tangerine)]">{q.topic}</span>
                 </div>
                 <h3 className="text-base font-bold text-[var(--color-ink)] leading-snug">
-                  {q.question}
+                  {localizeProse(q.question)}
                 </h3>
 
                 <div className="space-y-2">
@@ -210,7 +220,7 @@ export function CheatsheetsView() {
                         }
                         className={`w-full text-left px-3.5 py-2.5 rounded-xl border-[1.5px] text-xs sm:text-[13px] transition-colors ${btnStyle}`}
                       >
-                        {opt}
+                        {localizeProse(opt)}
                       </button>
                     );
                   })}
@@ -219,9 +229,11 @@ export function CheatsheetsView() {
                 {hasAnswered && (
                   <p className="p-3 rounded-xl bg-[var(--color-plum-soft)]/70 border border-[var(--color-plum)]/30 text-xs leading-relaxed text-[var(--color-ink)]">
                     <span className="font-bold">
-                      {selected === q.correctIndex ? '✓ Confirmed: ' : 'Why: '}
+                      {selected === q.correctIndex
+                        ? t(UI_TEXT.cheatsheets.confirmed)
+                        : t(UI_TEXT.cheatsheets.why)}
                     </span>
-                    {q.explanation}
+                    {localizeProse(q.explanation)}
                   </p>
                 )}
               </div>

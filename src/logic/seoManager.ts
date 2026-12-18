@@ -53,6 +53,27 @@ export function buildPageSeo({
     ? `${origin.replace(/\/+$/, '')}/og-card.png`
     : '/og-card.png';
 
+  if (view === 'explore') {
+    const title = `${BRAND_NAME} — Visual Linux, Containers & Kubernetes Guide`;
+    const description =
+      'Explore how modern software, Linux, networks, Docker containers, and Kubernetes work through 65 interactive visual lessons and live simulators in English and Hindi.';
+    return {
+      title,
+      description,
+      canonicalUrl,
+      ogUrl: canonicalUrl,
+      ogImageUrl,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: title,
+        description,
+        url: canonicalUrl,
+        author: AUTHOR_OBJECT,
+      },
+    };
+  }
+
   if (view === 'compare') {
     const title = `Compare Docker, Podman, containerd & K8s | ${BRAND_NAME}`;
     const description =

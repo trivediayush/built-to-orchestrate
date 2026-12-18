@@ -1,9 +1,10 @@
 @import "tailwindcss";
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Warm Vibrant Light Editorial Palette — Zero Neon, Zero Blue, Zero Grey */
@@ -12,7 +13,6 @@
   --color-cream: #f6e9d2;
   --color-sand: #ead5b5;
   --color-sand-strong: #d4b487;
-
   --color-ink: #1f120a;
   --color-ink-body: #442d20;
   --color-ink-muted: #755340;
@@ -21,18 +21,14 @@
   --color-marigold: #f59e0b;
   --color-marigold-soft: #ffebc2;
   --color-marigold-deep: #b45309;
-
   --color-tangerine: #ea580c;
   --color-tangerine-soft: #ffdfd0;
-
   --color-plum: #7c3aed;
   --color-plum-soft: #efe4ff;
   --color-plum-deep: #5b21b6;
-
   --color-orchid: #c01874;
   --color-orchid-soft: #fde0f0;
   --color-orchid-deep: #8f1055;
-
   --color-saffron: #d97706;
   --color-saffron-soft: #fef0b8;
 
@@ -71,14 +67,12 @@
 
 .dark {
   color-scheme: dark;
-
   /* Warm Vibrant Espresso Dark Palette — Zero Neon, Zero Blue, Zero Grey */
   --color-canvas: #160f0b;
   --color-paper: #221712;
   --color-cream: #2d1f18;
   --color-sand: #442f23;
   --color-sand-strong: #634533;
-
   --color-ink: #fdf4e7;
   --color-ink-body: #e3ceb9;
   --color-ink-muted: #b89a84;
@@ -86,18 +80,14 @@
   --color-marigold: #f59e0b;
   --color-marigold-soft: #42290a;
   --color-marigold-deep: #fbbf24;
-
   --color-tangerine: #fb7e2e;
   --color-tangerine-soft: #431d0c;
-
   --color-plum: #9d6bff;
   --color-plum-soft: #2e1b4d;
   --color-plum-deep: #d4b8ff;
-
   --color-orchid: #f0529e;
   --color-orchid-soft: #42142d;
   --color-orchid-deep: #f9a8d4;
-
   --color-saffron: #f5b301;
   --color-saffron-soft: #3d2c07;
 
@@ -139,6 +129,18 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: clip;
+    scrollbar-gutter: stable;
+    scroll-behavior: smooth;
+  }
+
+  /* Match Devanagari vertical line-box metrics cleanly to Latin so switching EN <-> HI never jumps UI heights */
+  html[lang="hi"] {
+    font-synthesis-weight: none;
+  }
+
+  html[lang="hi"] button,
+  html[lang="hi"] [role="tab"] {
+    line-height: 1.25;
   }
 
   body {
@@ -170,29 +172,32 @@
   box-shadow: 0 2px 0 var(--color-card-shadow);
 }
 
+/* Rock-solid tactile buttons: zero vertical translateY jump on hover/active */
 .tactile-btn {
   border: 1.5px solid var(--color-btn-border);
   box-shadow: 0 2px 0 var(--color-btn-shadow);
-  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 140ms ease,
-    border-color 140ms ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+              color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tactile-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 3px 0 var(--color-btn-shadow);
+  filter: brightness(0.98);
 }
 
-.tactile-btn:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--color-btn-shadow);
+.dark .tactile-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
 }
 
 .tactile-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
   box-shadow: none;
+}
+
+.stable-scroll {
+  scrollbar-gutter: stable;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -207,16 +212,13 @@
   width: 7px;
   height: 7px;
 }
-
 ::-webkit-scrollbar-track {
   background: var(--color-canvas);
 }
-
 ::-webkit-scrollbar-thumb {
   background: var(--color-sand-strong);
   border-radius: 999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-ink-muted);
 }
@@ -292,9 +294,71 @@
   animation-iteration-count: infinite;
 }
 
+@keyframes viewSoftReveal {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.view-soft-reveal {
+  animation: viewSoftReveal 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes harborFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+.doodle-float {
+  animation: harborFloat 3.6s ease-in-out infinite;
+}
+
+@keyframes harborWaveSlide {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(-8px);
+  }
+}
+
+.doodle-wave {
+  animation: harborWaveSlide 4.4s ease-in-out infinite;
+}
+
+@keyframes beaconSweep {
+  0%, 100% {
+    opacity: 0.24;
+    transform: rotate(-10deg);
+  }
+  50% {
+    opacity: 0.45;
+    transform: rotate(12deg);
+  }
+}
+
+.doodle-beacon {
+  transform-origin: 458px 88px;
+  animation: beaconSweep 5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .animate-dash-flow,
-  .animate-ring-pulse {
+  .animate-ring-pulse,
+  .doodle-float,
+  .doodle-wave,
+  .doodle-beacon,
+  .view-soft-reveal {
     animation: none;
   }
   .animate-packet-flow,
