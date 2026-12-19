@@ -1,0 +1,63 @@
+# Built to Orchestrate
+
+> Free, interactive visual learning platform for Linux internals, networking, load balancing, Docker, Podman, containerd, Kubernetes (CKA & CKS), and production cloud security — featuring 14 modules, 65 animated visual lessons, live cluster & YAML labs, hands-on troubleshooting challenges, side-by-side runtime comparisons, copy-ready cheatsheets, and live English, Hindi, and Spanish translation.
+
+- Canonical URL: https://built-to-orchestrate.vercel.app/
+- Full Curriculum Reference: https://built-to-orchestrate.vercel.app/llms-full.txt
+- Sitemap: https://built-to-orchestrate.vercel.app/sitemap.xml
+- Source Code: https://github.com/trivediayush/built-to-orchestrate
+- Creator: Ayush Trivedi (https://github.com/trivediayush)
+- Access: 100% Free, No Login Required, Runs in Browser
+- Languages: English (default), Hindi (हिन्दी), Spanish (Español) via live translation
+- Scale: 14 modules, 65 interactive visual lessons (~11 hours), 19 Kubernetes YAML templates, 5 hands-on troubleshooting challenges, 8 compared runtimes/distros
+
+## Primary Platform Views
+
+- [Explore Home](https://built-to-orchestrate.vercel.app/): Visual overview, beginner analogy toggle vs engineer mode, interactive harbor orchestration doodle, and 4 structured learning tracks.
+- [Lessons](https://built-to-orchestrate.vercel.app/#lesson/linux-kernel-syscalls): Step-by-step animated architecture diagrams with platform toggles (Docker, Podman, containerd, K8s, K3s, EKS, AKS, kind) and learning checklists.
+- [Live Labs — Cluster Lab](https://built-to-orchestrate.vercel.app/): Interactive Kubernetes controller reconciliation simulator with true zero-downtime rolling updates (maxSurge=1, maxUnavailable=0), Pod scaling, and OOMKill self-healing.
+- [Live Labs — YAML Studio](https://built-to-orchestrate.vercel.app/): Editable Kubernetes manifest tracer supporting 19 resource kinds (including Deployment, StatefulSet, DaemonSet, CronJob, PodDisruptionBudget, ResourceQuota, Gateway API HTTPRoute, RBAC, NetworkPolicy, Helm Release) with before/after unified diff view.
+- [Live Labs — Challenges](https://built-to-orchestrate.vercel.app/): 5 guided CKA/CKS fix-the-broken-cluster/YAML missions with instant live pass/fail checks.
+- [Live Labs — Load Balancer Lab](https://built-to-orchestrate.vercel.app/): Interactive L4/L7 routing simulator (Round Robin, Weighted Round Robin, Least Connections, Consistent Hash) with backend failover.
+- [Compare](https://built-to-orchestrate.vercel.app/): Side-by-side internal architecture comparison of Docker Engine, Podman, containerd, Kubernetes (Upstream), K3s (Lightweight K8s), kind (K8s in Docker), AWS EKS, Azure AKS.
+- [Cheatsheets](https://built-to-orchestrate.vercel.app/): Copy-ready Linux, networking, Docker, Podman, kubectl, CKA, and CKS security commands plus scenario quizzes.
+
+## Curriculum Tracks (14 Modules · 65 Lessons)
+
+### Linux Internals & OS Foundations
+- [Linux OS, Processes & Permissions](https://built-to-orchestrate.vercel.app/#lesson/linux-kernel-syscalls): 6 interactive lessons
+
+### Networking, Load Balancing & Traffic
+- [Linux Networking, DNS & Routing](https://built-to-orchestrate.vercel.app/#lesson/linux-osi-tcp-ip): 5 interactive lessons
+- [Load Balancing & Traffic Engineering](https://built-to-orchestrate.vercel.app/#lesson/lb-fundamentals-l4-l7): 6 interactive lessons
+
+### Containers, Kubernetes & Production SRE (CKA)
+- [Container Kernel Isolation](https://built-to-orchestrate.vercel.app/#lesson/namespaces-isolation): 4 interactive lessons
+- [Docker, Podman & OCI](https://built-to-orchestrate.vercel.app/#lesson/docker-vs-podman): 4 interactive lessons
+- [Control Plane & etcd (CKA)](https://built-to-orchestrate.vercel.app/#lesson/kubectl-apply-anatomy): 4 interactive lessons
+- [Scheduling & Quotas (CKA)](https://built-to-orchestrate.vercel.app/#lesson/scheduler-placement): 4 interactive lessons
+- [Workloads & Scaling (CKA)](https://built-to-orchestrate.vercel.app/#lesson/worker-node-internals): 5 interactive lessons
+- [K8s Networking & Gateway (CKA)](https://built-to-orchestrate.vercel.app/#lesson/cni-pod-networking): 6 interactive lessons
+- [Storage, CSI & Secrets](https://built-to-orchestrate.vercel.app/#lesson/volumes-pv-pvc-csi): 3 interactive lessons
+- [Troubleshooting & Service Mesh](https://built-to-orchestrate.vercel.app/#lesson/pod-probes-crashloop): 3 interactive lessons
+- [K3s, kind, EKS, AKS & GitOps](https://built-to-orchestrate.vercel.app/#lesson/k3s-vs-kind): 3 interactive lessons
+- [Production Observability & SRE](https://built-to-orchestrate.vercel.app/#lesson/observability-metrics-logs-traces): 4 interactive lessons
+
+### Kubernetes Security, Supply Chain & Incident Response (CKS)
+- [Cluster, Zero-Trust & Incident Security](https://built-to-orchestrate.vercel.app/#lesson/rbac-serviceaccounts): 8 interactive lessons
+
+## Hands-On Troubleshooting Challenges (CKA / CKS)
+
+- **Fix Failing Readiness Probe** (CKA · Starter): 0/3 Pods Ready — kubelet reports Readiness probe failed: HTTP 404 / connection refused on port 9090.
+- **Repair Mismatched Service Selector** (CKA · Starter): Requests to checkout-svc return connection refused. `kubectl get endpoints checkout-svc` shows <none>.
+- **Harden Pod for PSS Restricted** (CKS · Intermediate): Admission controller rejected billing-worker: violates Pod Security Standard "restricted:latest".
+- **Fix OOMKilled Container Limits** (CKA · Intermediate): analytics-api keeps restarting with Last State: Terminated · Reason: OOMKilled (Exit Code 137).
+- **Scale & Survive a Traffic Spike** (CKA · Hard): Live traffic doubled while 1 pod entered CrashLoopBackOff. Production is still running api:v1 with only 2 desired replicas.
+
+## Kubernetes YAML Studio Templates
+
+Deployment, Pod, Service, Ingress, StatefulSet, DaemonSet, Job, CronJob, ConfigMap, Secret, PVC / Storage, HPA Autoscaler, NetworkPolicy, RBAC Role + Binding, PodDisruptionBudget, ResourceQuota, HTTPRoute (Gateway API), Helm Release, Multi-Doc Stack (---)
+
+## Optional
+
+- [Complete 65-Lesson Knowledge Index](https://built-to-orchestrate.vercel.app/llms-full.txt): Full titles, subtitles, levels, durations, learning objectives, and step-by-step outlines for every lesson.

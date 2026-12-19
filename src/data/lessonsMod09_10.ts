@@ -76,7 +76,7 @@ export const LESSONS_MOD_09_10: Lesson[] = [
         category: 'Failure',
         title: 'Probe 3 (LivenessProbe): Deadlock detected → kubelet restarts container!',
         paragraphs: [
-          'Now an internal mutex deadlocks `billing-api` completely. `/livez` times out 3 times in a row. **LivenessProbe** sends `SIGTERM` → restarts the container (`RESTARTS: 1`)!',
+          'Now an internal mutex deadlocks `billing-api` completely. `/livez` times out 3 times in a row. **LivenessProbe** sends `SIGTERM` first — but a fully deadlocked process cannot handle it, so kubelet escalates to **`SIGKILL` (Exit 137)** after `terminationGracePeriodSeconds` and restarts the container (`RESTARTS: 1`)!',
           'Pro Warning: NEVER check an external database inside `livenessProbe` — if the DB blips for 10 seconds, Kubernetes will restart-storm your entire app fleet!',
         ],
         whatChanged: ['Liveness failure triggered container restart & CrashLoopBackOff backoff timer'],

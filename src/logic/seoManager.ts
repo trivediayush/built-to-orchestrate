@@ -19,6 +19,8 @@ export interface BuildPageSeoInput {
 }
 
 const BRAND_NAME = 'Built to Orchestrate';
+const SITE_SAME_AS = ['https://github.com/trivediayush/built-to-orchestrate'];
+const SUPPORTED_LANGUAGES = ['en', 'hi', 'es'];
 const AUTHOR_OBJECT = {
   '@type': 'Person',
   name: 'Ayush Trivedi',
@@ -54,9 +56,9 @@ export function buildPageSeo({
     : '/og-card.png';
 
   if (view === 'explore') {
-    const title = `${BRAND_NAME} — Visual Linux, Containers & Kubernetes Guide`;
+    const title = `${BRAND_NAME} — Visual Linux, Docker & K8s Guide`;
     const description =
-      'Explore how modern software, Linux, networks, Docker containers, and Kubernetes work through 65 interactive visual lessons and live simulators in English and Hindi.';
+      'Master Linux, networking, Docker, and Kubernetes (CKA & CKS) with 65 visual lessons, live cluster labs, YAML diffs, and English, Hindi & Spanish support.';
     return {
       title,
       description,
@@ -66,9 +68,12 @@ export function buildPageSeo({
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
-        name: title,
+        name: BRAND_NAME,
+        alternateName: title,
         description,
         url: canonicalUrl,
+        inLanguage: SUPPORTED_LANGUAGES,
+        sameAs: SITE_SAME_AS,
         author: AUTHOR_OBJECT,
       },
     };
@@ -77,7 +82,7 @@ export function buildPageSeo({
   if (view === 'compare') {
     const title = `Compare Docker, Podman, containerd & K8s | ${BRAND_NAME}`;
     const description =
-      'Compare Docker, Podman, containerd, Kubernetes, K3s, kind, EKS, AKS, and OpenShift side by side across daemon, CNI, storage, and security internals.';
+      'Compare Docker, Podman, containerd, Kubernetes, K3s, kind, EKS, and AKS side by side across daemon, CNI, storage, and security internals.';
     return {
       title,
       description,
@@ -90,16 +95,17 @@ export function buildPageSeo({
         name: title,
         description,
         url: canonicalUrl,
-        isPartOf: { '@type': 'WebSite', name: BRAND_NAME },
+        inLanguage: SUPPORTED_LANGUAGES,
+        isPartOf: { '@type': 'WebSite', name: BRAND_NAME, url: canonicalUrl },
         author: AUTHOR_OBJECT,
       },
     };
   }
 
   if (view === 'lab') {
-    const title = `Live K8s Cluster & Load Balancer Labs | ${BRAND_NAME}`;
+    const title = `Live K8s Cluster, YAML & Challenge Labs | ${BRAND_NAME}`;
     const description =
-      'Practice Kubernetes Pod scaling, OOMKill self-healing, rolling updates, and L4/L7 load-balancing algorithms interactively in your browser.';
+      'Practice zero-downtime rolling updates, 19 Kubernetes YAML templates with diffs, CKA/CKS fix-the-cluster challenges, and L4/L7 load balancing live.';
     return {
       title,
       description,
@@ -112,6 +118,7 @@ export function buildPageSeo({
         name: title,
         description,
         url: canonicalUrl,
+        inLanguage: SUPPORTED_LANGUAGES,
         learningResourceType: 'Interactive Simulation',
         educationalLevel: 'Beginner to Advanced',
         isAccessibleForFree: true,
@@ -136,6 +143,7 @@ export function buildPageSeo({
         name: title,
         description,
         url: canonicalUrl,
+        inLanguage: SUPPORTED_LANGUAGES,
         learningResourceType: 'Reference Guide',
         educationalLevel: 'Beginner to Advanced',
         isAccessibleForFree: true,
@@ -168,7 +176,7 @@ export function buildPageSeo({
       description,
       url: canonicalUrl,
       image: ogImageUrl,
-      inLanguage: 'en',
+      inLanguage: SUPPORTED_LANGUAGES,
       learningResourceType: 'Interactive Visual Lesson',
       educationalLevel: lesson.level,
       timeRequired: `PT${Math.max(1, Math.round(lesson.durationMin))}M`,
@@ -179,6 +187,7 @@ export function buildPageSeo({
         '@type': 'Course',
         name: `${BRAND_NAME} — ${module.title}`,
         description: `${module.sectionLabel} module covering ${module.title} (${module.lessonIds.length} visual lessons).`,
+        url: origin ? `${origin.replace(/\/+$/, '')}/` : '/',
       },
     },
   };
@@ -211,17 +220,25 @@ export function applyPageSeo(seo: PageSeoMetadata): void {
   upsertMeta('name', 'description', seo.description);
   upsertLink('canonical', seo.canonicalUrl);
 
+  upsertMeta('property', 'og:site_name', BRAND_NAME);
   upsertMeta('property', 'og:title', seo.title);
   upsertMeta('property', 'og:description', seo.description);
   upsertMeta('property', 'og:url', seo.ogUrl);
   upsertMeta('property', 'og:image', seo.ogImageUrl);
+  upsertMeta('property', 'og:image:alt', seo.title);
 
   upsertMeta('name', 'twitter:title', seo.title);
   upsertMeta('name', 'twitter:description', seo.description);
   upsertMeta('name', 'twitter:image', seo.ogImageUrl);
+  upsertMeta('name', 'twitter:image:alt', seo.title);
 
   const scriptId = 'bto-dynamic-jsonld';
-  let script = document.getElementById(scriptId) as HTMLScriptElement | null;
+  const existing = document.getElementById(scriptId) as HTMLScriptElement | null;
+  if (seo.jsonLd['@type'] === 'WebSite') {
+    if (existing) existing.remove();
+    return;
+  }
+  let script = existing;
   if (!script) {
     script = document.createElement('script');
     script.id = scriptId;

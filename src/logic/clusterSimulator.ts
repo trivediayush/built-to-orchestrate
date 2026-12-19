@@ -225,6 +225,8 @@ function pickLeastLoadedNode(nodes: SimNode[], pods: SimPod[]): SimNode | null {
   return candidates[0] ?? null;
 }
 
+let eventSeqCounter = 1;
+
 function pushEvent(
   events: SimEvent[],
   tick: number,
@@ -234,7 +236,7 @@ function pushEvent(
   message: string
 ): SimEvent[] {
   const next: SimEvent = {
-    id: `ev-${tick}-${events.length + 1}`,
+    id: `ev-${tick}-${eventSeqCounter++}`,
     timestamp: makeTimestamp(tick),
     type,
     reason,
@@ -497,15 +499,19 @@ export function reconcileCluster(state: ClusterSimState): ClusterSimState {
     }
   }
 
-  // 4. Scale up / down to match desiredReplicas
+  // 4. Scale up / down to match desiredReplicas (respecting maxSurge=1, maxUnavailable=0 during rollouts)
   const activePods = pods.filter((p) => p.phase !== 'Terminating');
+  const stalePods = activePods.filter((p) => p.version !== state.targetVersion);
+  const readyPods = activePods.filter((p) => p.phase === 'Running' && p.ready);
+  const isRollingUpdateActive = stalePods.length > 0;
+
   if (activePods.length < state.desiredReplicas) {
     const needed = state.desiredReplicas - activePods.length;
     for (let i = 0; i < needed; i++) {
       const targetNode = pickLeastLoadedNode(state.nodes, pods);
       const nextNum = tick * 10 + i + 1;
       const newPod: SimPod = {
-        id: `p-${nextNum}`,
+        id: `p-${nextNum}-${eventSeqCounter}`,
         name: `${prefix}-${state.targetVersion}-${String(nextNum % 99).padStart(2, '0')}`,
         nodeId: targetNode ? targetNode.id : null,
         version: state.targetVersion,
@@ -527,7 +533,8 @@ export function reconcileCluster(state: ClusterSimState): ClusterSimState {
           : `Created ${newPod.name}; waiting for healthy worker node.`
       );
     }
-  } else if (activePods.length > state.desiredReplicas) {
+  } else if (activePods.length > state.desiredReplicas && !isRollingUpdateActive) {
+    // Only scale down excess target-version pods directly when no rolling update is draining stale pods
     const excess = activePods.length - state.desiredReplicas;
     for (let i = 0; i < excess; i++) {
       const removed = pods.pop();
@@ -544,33 +551,86 @@ export function reconcileCluster(state: ClusterSimState): ClusterSimState {
     }
   }
 
-  // 5. Rolling update: replace one old-version Running pod per tick
-  const staleIdx = pods.findIndex(
-    (p) => p.version !== state.targetVersion && p.phase === 'Running'
-  );
-  if (staleIdx !== -1) {
-    const oldPod = pods[staleIdx];
-    const targetNode = pickLeastLoadedNode(state.nodes, pods) ?? state.nodes.find((n) => n.id === oldPod.nodeId && n.healthy) ?? null;
-    if (targetNode) {
-      const nextName = `${prefix}-${state.targetVersion}-${String((tick + staleIdx) % 90 + 10)}`;
-      pods[staleIdx] = {
-        ...oldPod,
-        id: `p-roll-${tick}-${staleIdx}`,
-        name: nextName,
-        version: state.targetVersion,
-        nodeId: targetNode.id,
-        phase: 'ContainerCreating',
-        ready: false,
-        restarts: 0,
-      };
-      events = pushEvent(
-        events,
-        tick,
-        'Normal',
-        'RollingUpdate',
-        nextName,
-        `Replaced ${oldPod.name} (${oldPod.version}) with ${nextName} (${state.targetVersion}).`
+  // 5. True Zero-Downtime Rolling Update (maxSurge=1, maxUnavailable=0):
+  //    a) If we have more Ready pods than desiredReplicas and a stale pod exists, drain & remove the oldest stale pod.
+  //    b) If no surge pod is currently booting and total active pods < desiredReplicas + 1, surge-create a new targetVersion pod
+  //       while leaving ALL existing Ready pods untouched so readyCount never dips below desiredReplicas.
+  const currentActive = pods.filter((p) => p.phase !== 'Terminating');
+  const currentStale = currentActive.filter((p) => p.version !== state.targetVersion);
+  const currentReady = currentActive.filter((p) => p.phase === 'Running' && p.ready);
+
+  if (currentStale.length > 0) {
+    if (currentReady.length > state.desiredReplicas) {
+      const oldIdx = pods.findIndex(
+        (p) => p.version !== state.targetVersion && p.phase !== 'Terminating'
       );
+      if (oldIdx !== -1) {
+        const [removedOld] = pods.splice(oldIdx, 1);
+        events = pushEvent(
+          events,
+          tick,
+          'Normal',
+          'Killing',
+          removedOld.name,
+          `Drained and terminated old ${removedOld.name} (${removedOld.version}) after new ${state.targetVersion} pod passed Readiness (maxUnavailable=0).`
+        );
+      }
+    }
+
+    const postDrainActive = pods.filter((p) => p.phase !== 'Terminating');
+    const postDrainStale = postDrainActive.filter((p) => p.version !== state.targetVersion);
+    const hasBootingTarget = postDrainActive.some(
+      (p) =>
+        p.version === state.targetVersion &&
+        (p.phase === 'ContainerCreating' || p.phase === 'Pending')
+    );
+
+    if (
+      postDrainStale.length > 0 &&
+      !hasBootingTarget &&
+      postDrainActive.length < state.desiredReplicas + 1
+    ) {
+      const targetNode = pickLeastLoadedNode(state.nodes, pods);
+      if (targetNode) {
+        const nextNum = (tick * 7 + postDrainActive.length + eventSeqCounter) % 90 + 10;
+        const nextName = `${prefix}-${state.targetVersion}-${nextNum}`;
+        const surgePod: SimPod = {
+          id: `p-surge-${tick}-${eventSeqCounter}`,
+          name: nextName,
+          nodeId: targetNode.id,
+          version: state.targetVersion,
+          phase: 'ContainerCreating',
+          ready: false,
+          restarts: 0,
+          cpuMillicores: 190,
+          memoryMi: 136,
+        };
+        pods.push(surgePod);
+        events = pushEvent(
+          events,
+          tick,
+          'Normal',
+          'RollingUpdate',
+          nextName,
+          `Surge-created ${nextName} (${state.targetVersion}) on ${targetNode.name} while keeping ${postDrainStale.length} ${postDrainStale[0].version} pod(s) Ready (maxSurge=1, maxUnavailable=0).`
+        );
+      }
+    }
+  } else if (pods.filter((p) => p.phase !== 'Terminating').length > state.desiredReplicas && readyPods.length > state.desiredReplicas) {
+    // Final cleanup if desiredReplicas shrunk during rollout
+    const excess = pods.filter((p) => p.phase !== 'Terminating').length - state.desiredReplicas;
+    for (let i = 0; i < excess; i++) {
+      const removed = pods.pop();
+      if (removed) {
+        events = pushEvent(
+          events,
+          tick,
+          'Normal',
+          'Killing',
+          removed.name,
+          `Sent SIGTERM and drained connections for ${removed.name}.`
+        );
+      }
     }
   }
 

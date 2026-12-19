@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Check } from 'lucide-react';
 import type { LessonStep } from '../types/course';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -9,82 +10,87 @@ interface StepTimelineProps {
   onSelectStep: (index: number) => void;
 }
 
+/**
+ * Clean, borderless horizontal story scrubber — Built to Orchestrate's signature pacing bar.
+ * Shows smooth completion progress and lets learners jump to any chapter without boxed clutter.
+ */
 export function StepTimeline({
   steps,
   currentStepIndex,
   onSelectStep,
 }: StepTimelineProps) {
   const { t } = useLanguage();
+  const activeItemRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    activeItemRef.current?.scrollIntoView({
+      inline: 'nearest',
+      block: 'nearest',
+      behavior: 'smooth',
+    });
+  }, [currentStepIndex]);
+
+  const progressPct =
+    steps.length > 1 ? Math.round((currentStepIndex / (steps.length - 1)) * 100) : 100;
 
   return (
     <section
-      aria-label="Lesson steps"
-      className="card-paper rounded-2xl px-3.5 py-2.5 shrink-0"
+      aria-label="Lesson chapters"
+      className="px-1 pt-1.5 pb-0.5 shrink-0 space-y-2"
     >
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-[11px] font-bold tracking-wide text-[var(--color-ink-muted)]">
-          {t(UI_TEXT.learn.inThisLesson)}
-        </span>
-        <span className="text-xs font-mono font-semibold tabular-nums text-[var(--color-ink-body)]">
+      {/* Slim Continuous Story Progress Track */}
+      <div className="flex items-center gap-3">
+        <div
+          aria-hidden="true"
+          className="h-1 flex-1 rounded-full bg-[var(--color-sand)] overflow-hidden"
+        >
+          <div
+            className="h-full bg-[var(--color-tangerine)] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] rounded-full"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+        <span className="text-[11px] font-mono font-semibold tabular-nums text-[var(--color-ink-muted)] whitespace-nowrap shrink-0">
           {t(UI_TEXT.learn.step)} {currentStepIndex + 1} / {steps.length}
         </span>
       </div>
 
-      <ol className="relative flex items-start justify-between gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      {/* Airy Clickable Chapter Stops */}
+      <ol className="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
         {steps.map((step, idx) => {
           const isCurrent = idx === currentStepIndex;
           const isCompleted = idx < currentStepIndex;
 
           return (
-            <li
-              key={step.id}
-              className="relative flex-1 min-w-[56px] sm:min-w-[72px] flex flex-col items-center"
-            >
-              {/* Connecting progress line (no layout bounce) */}
-              {idx < steps.length - 1 && (
-                <span
-                  aria-hidden="true"
-                  className="hidden sm:block absolute top-3.5 left-[55%] right-[-45%] h-[2px] bg-[var(--color-sand-strong)] overflow-hidden rounded-full"
-                >
-                  <span
-                    className="block h-full w-full bg-[var(--color-confirm)] origin-left transition-transform duration-200"
-                    style={{ transform: `scaleX(${isCompleted ? 1 : 0})` }}
-                  />
-                </span>
-              )}
-
+            <li key={step.id} className="shrink-0">
               <button
+                ref={isCurrent ? activeItemRef : undefined}
                 type="button"
                 onClick={() => onSelectStep(idx)}
                 aria-current={isCurrent ? 'step' : undefined}
-                className="group relative z-10 flex flex-col items-center gap-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-plum)] rounded-lg p-0.5"
+                className={`flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-plum)] ${
+                  isCurrent
+                    ? 'bg-[var(--color-ink)] text-[var(--color-canvas)] shadow-sm'
+                    : isCompleted
+                    ? 'bg-[var(--color-cream)] text-[var(--color-ink)] hover:bg-[var(--color-marigold-soft)]'
+                    : 'bg-transparent text-[var(--color-ink-muted)] hover:bg-[var(--color-cream)]/70 hover:text-[var(--color-ink)]'
+                }`}
               >
                 <span
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-bold border-[1.5px] transition-colors duration-150 ${
+                  className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-mono font-bold shrink-0 ${
                     isCurrent
-                      ? 'bg-[var(--color-marigold)] text-[#1f120a] border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
+                      ? 'bg-[var(--color-marigold)] text-[#1f120a]'
                       : isCompleted
-                      ? 'bg-[var(--color-confirm-soft)] text-[var(--color-confirm)] border-[var(--color-confirm)]'
-                      : 'bg-[var(--color-paper)] text-[var(--color-ink-muted)] border-[var(--color-sand-strong)] group-hover:border-[var(--color-ink)] group-hover:text-[var(--color-ink)]'
+                      ? 'text-[var(--color-confirm)]'
+                      : 'text-[var(--color-ink-muted)]'
                   }`}
                 >
                   {isCompleted ? (
-                    <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />
+                    <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />
                   ) : (
                     idx + 1
                   )}
                 </span>
-
-                {/* Fixed h-[28px] + uniform font-semibold prevents 1-line/2-line or Devanagari reflow jumps */}
-                <span
-                  className={`text-[11px] font-semibold leading-[1.22] max-w-[92px] h-[28px] line-clamp-2 transition-colors duration-150 ${
-                    isCurrent
-                      ? 'text-[var(--color-ink)] underline decoration-[var(--color-tangerine)] decoration-2 underline-offset-2'
-                      : 'text-[var(--color-ink-muted)] group-hover:text-[var(--color-ink)]'
-                  }`}
-                >
-                  {step.shortLabel}
-                </span>
+                <span>{step.shortLabel}</span>
               </button>
             </li>
           );

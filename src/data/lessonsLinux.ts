@@ -1265,10 +1265,10 @@ export const LESSONS_LINUX: Lesson[] = [
         codeSnippet: 'iptables -t nat -L KUBE-SERVICES -n | head -n 10\nconntrack -L | head -n 5   # Live NAT connection state table',
         whatChanged: ['Filter/FORWARD Firewall stage added after DNAT routing decision'],
         addNodes: [
-          { id: 'fwd', label: 'FORWARD (Filter)', sublabel: 'ALLOW / DROP (NetPolicy)', x: 525, y: 120, shape: 'platform', accent: 'tangerine', status: 'confirm', statusLabel: 'Firewall Gate', highlighted: true },
+          { id: 'fwd', label: 'FORWARD (Filter)', sublabel: 'ALLOW / DROP (NetPolicy)', x: 525, y: 190, shape: 'platform', accent: 'tangerine', status: 'confirm', statusLabel: 'Firewall Gate', highlighted: true },
         ],
         addEdges: [
-          { id: 'e-p-f', from: 'pre', to: 'fwd', label: 'routed to Pod', kind: 'confirm', animated: true },
+          { id: 'e-p-f', from: 'pre', to: 'fwd', kind: 'confirm', animated: true },
         ],
         metrics: [
           { label: 'DNAT Hook', value: 'PREROUTING / OUTPUT', tone: 'confirm' },
@@ -1291,8 +1291,8 @@ export const LESSONS_LINUX: Lesson[] = [
           { id: 'out', label: 'Target Pod / Internet', sublabel: '10.244.1.8:8080', x: 720, y: 225, shape: 'pod', accent: 'marigold', status: 'confirm', statusLabel: 'Delivered', highlighted: true },
         ],
         addEdges: [
-          { id: 'e-f-po', from: 'fwd', to: 'post', label: 'allowed', kind: 'data', animated: true },
-          { id: 'e-po-o', from: 'post', to: 'out', label: 'egress wire', kind: 'confirm', animated: true },
+          { id: 'e-f-po', from: 'fwd', to: 'post', kind: 'data', animated: true },
+          { id: 'e-po-o', from: 'post', to: 'out', kind: 'confirm', animated: true },
         ],
         metrics: [
           { label: 'SNAT Hook', value: 'POSTROUTING', tone: 'accent' },
@@ -1328,10 +1328,10 @@ export const LESSONS_LINUX: Lesson[] = [
           '**eBPF** lets tools like **Cilium**, **Katran (Meta LB)**, and **Falco** run sandboxed, JIT-compiled programs right at the network driver (**XDP**) or socket layer — dropping DDoS packets at 20+ Mpps and doing O(1) Load Balancing directly in kernel hash maps!',
         ],
         addNodes: [
-          { id: 'ebpf', label: 'eBPF (XDP / TC / Sock)', sublabel: 'O(1) Hash Map · Bypass Netfilter', x: 320, y: 80, shape: 'hex', accent: 'orchid', status: 'confirm', statusLabel: 'Line-Rate O(1)', highlighted: true },
+          { id: 'ebpf', label: 'eBPF (XDP / TC / Sock)', sublabel: 'O(1) Hash Map · Bypass Netfilter', x: 320, y: 56, shape: 'hex', accent: 'orchid', status: 'confirm', statusLabel: 'Line-Rate O(1)', highlighted: true },
         ],
         addEdges: [
-          { id: 'e-in-eb', from: 'in', to: 'ebpf', label: 'XDP fast-path', kind: 'confirm', animated: true },
+          { id: 'e-in-eb', from: 'in', to: 'ebpf', kind: 'confirm', animated: true },
           { id: 'e-eb-out', from: 'ebpf', to: 'out', label: 'direct O(1) steer', kind: 'confirm', animated: true },
         ],
         updateNodes: {

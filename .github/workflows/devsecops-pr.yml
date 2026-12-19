@@ -180,14 +180,8 @@ jobs:
       - name: TypeScript type check
         run: npm run lint
 
-      - name: Run unit & linear curriculum integrity test suite
-        run: >
-          npx tsx --test
-          src/logic/courseEngine.test.ts
-          src/logic/clusterSimulator.test.ts
-          src/logic/loadBalancerSimulator.test.ts
-          src/logic/stageCamera.test.ts
-          src/logic/seoManager.test.ts
+      - name: Run full unit & linear curriculum integrity test suite
+        run: npx tsx --test src/logic/*.test.ts src/i18n/*.test.ts
 
       - name: Verify production Vite build
         run: npm run build

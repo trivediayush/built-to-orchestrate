@@ -1,33 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_LESSONS, COURSE_MODULES } from '../data/courseCatalog.ts';
-import {
-  LESSON_HI,
-  MODULE_ANALOGY,
-  MODULE_HI,
-  translateTechnicalTextToHi,
-} from './translations.ts';
+import { COURSE_MODULES } from '../data/courseCatalog';
+import i18n, { normalizeLanguage, SUPPORTED_LANGUAGES } from './i18n';
+import { MODULE_ANALOGY, UI_TEXT } from './translations';
 
-test('every course module has a Hindi title and everyday analogy in both languages', () => {
+test('supported languages include English (default), Hindi, and Spanish', () => {
+  assert.deepEqual(
+    SUPPORTED_LANGUAGES.map((l) => l.code),
+    ['en', 'hi', 'es']
+  );
+  assert.equal(normalizeLanguage('es-MX'), 'es');
+  assert.equal(normalizeLanguage('hi-IN'), 'hi');
+  assert.equal(normalizeLanguage('de-DE'), 'en');
+});
+
+test('every course module has English analogy source text for live translation', () => {
   for (const mod of COURSE_MODULES) {
-    assert.ok(MODULE_HI[mod.id], `Missing Hindi title for module ${mod.id}`);
-    const analogy = MODULE_ANALOGY[mod.id];
-    assert.ok(analogy?.en && analogy?.hi, `Missing bilingual analogy for module ${mod.id}`);
+    assert.ok(MODULE_ANALOGY[mod.id]?.en, `Missing English analogy for module ${mod.id}`);
   }
 });
 
-test('every one of the 65 lessons has a Hindi title and subtitle', () => {
-  for (const lesson of ALL_LESSONS) {
-    const hi = LESSON_HI[lesson.id];
-    assert.ok(hi?.title && hi?.subtitle, `Missing Hindi translation for lesson ${lesson.id}`);
-  }
-});
-
-test('translateTechnicalTextToHi preserves inline code spans intact while localizing prose', () => {
-  const input = 'When you run `kubectl apply -f app.yaml`, the Control Plane stores state in `etcd`.';
-  const result = translateTechnicalTextToHi(input);
-  assert.ok(result.includes('`kubectl apply -f app.yaml`'));
-  assert.ok(result.includes('`etcd`'));
-  assert.ok(result.includes('जब आप चलाते हैं'));
-  assert.ok(result.includes('कंट्रोल प्लेन'));
+test('i18next switches active language cleanly across en, hi, and es', async () => {
+  await i18n.changeLanguage('hi');
+  assert.equal(i18n.language, 'hi');
+  await i18n.changeLanguage('es');
+  assert.equal(i18n.language, 'es');
+  await i18n.changeLanguage('en');
+  assert.equal(i18n.language, 'en');
+  assert.equal(UI_TEXT.topBar.switchLangAria.en, 'Switch language');
 });

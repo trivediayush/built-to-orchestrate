@@ -188,9 +188,9 @@ export const LESSONS_MOD_03_04: Lesson[] = [
     supportedPlatforms: ['k8s', 'k3s', 'kind'],
     objectives: [
       'Why HA etcd clusters always run an odd number of members (3 or 5) using formula floor(N/2) + 1',
-      'What happens when 1 of 3 etcd nodes fails (cluster stays writable) vs 2 of 3 (read-only quorum loss)',
+      'What happens when 1 of 3 etcd nodes fails (cluster stays writable) vs 2 of 3 (quorum loss blocks writes and default linearizable reads; only stale serializable local reads succeed)',
       'Exact CKA etcdctl snapshot save command with --endpoints, --cacert, --cert, and --key',
-      'How etcdctl snapshot restore creates a fresh data-dir and updates /etc/kubernetes/manifests/etcd.yaml',
+      'How etcdutl snapshot restore creates a fresh data-dir and updates /etc/kubernetes/manifests/etcd.yaml',
     ],
     steps: buildLinearSteps([
       {
@@ -214,8 +214,8 @@ export const LESSONS_MOD_03_04: Lesson[] = [
           { id: 'e3', label: 'etcd-3 (Follower)', sublabel: 'Synced term 4', x: 615, y: 315, shape: 'storage', accent: 'plum', status: 'confirm', statusLabel: 'Synced' },
         ],
         addEdges: [
-          { id: 'e-1-2', from: 'e1', to: 'e2', label: 'Raft append', kind: 'confirm', animated: true },
-          { id: 'e-1-3', from: 'e1', to: 'e3', label: 'Raft append', kind: 'confirm', animated: true },
+          { id: 'e-1-2', from: 'e1', to: 'e2', kind: 'confirm', animated: true },
+          { id: 'e-1-3', from: 'e1', to: 'e3', kind: 'confirm', animated: true },
         ],
         completedObjectives: [0],
       },
@@ -290,9 +290,9 @@ export const LESSONS_MOD_03_04: Lesson[] = [
         category: 'Flow',
         title: 'Restore snapshot into a NEW --data-dir (never overwrite live /var/lib/etcd)',
         paragraphs: [
-          'Run `etcdutl snapshot restore` (or `etcdctl snapshot restore`) writing into a clean new directory `/var/lib/etcd-restored`. Notice restore does NOT need TLS flags — it reads the local `.db` file directly!',
+          'Run `etcdutl snapshot restore` (the standard offline restore CLI in etcd 3.5+/3.6+, replacing deprecated `etcdctl snapshot restore`) writing into a clean new directory `/var/lib/etcd-restored`. Notice restore does NOT need TLS flags — it reads the local `.db` file directly!',
         ],
-        codeSnippet: 'ETCDCTL_API=3 etcdctl snapshot restore /opt/etcd-backup.db \\\n  --data-dir=/var/lib/etcd-restored',
+        codeSnippet: 'etcdutl snapshot restore /opt/etcd-backup.db \\\n  --data-dir=/var/lib/etcd-restored',
         whatChanged: ['Snapshot restored cleanly into fresh /var/lib/etcd-restored directory'],
         metrics: [
           { label: 'New Data Dir', value: '/var/lib/etcd-restored', tone: 'confirm' },
@@ -300,10 +300,10 @@ export const LESSONS_MOD_03_04: Lesson[] = [
           { label: 'Next Step', value: 'Update etcd.yaml' },
         ],
         addNodes: [
-          { id: 'restored', label: '/var/lib/etcd-restored', sublabel: 'Clean Restored Data Dir', x: 170, y: 110, shape: 'storage', accent: 'tangerine', status: 'confirm', statusLabel: 'Restored', highlighted: true },
+          { id: 'restored', label: '/var/lib/etcd-restored', sublabel: 'Clean Restored Data Dir', x: 410, y: 315, shape: 'storage', accent: 'tangerine', status: 'confirm', statusLabel: 'Restored', highlighted: true },
         ],
         addEdges: [
-          { id: 'e-sn-res', from: 'snap', to: 'restored', label: 'snapshot restore', kind: 'confirm', animated: true },
+          { id: 'e-sn-res', from: 'snap', to: 'restored', kind: 'confirm', animated: true },
         ],
         completedObjectives: [3],
       },
@@ -320,6 +320,9 @@ export const LESSONS_MOD_03_04: Lesson[] = [
           e1: { status: 'confirm', statusLabel: 'Cluster Restored!', highlighted: true },
           e3: { accent: 'plum', status: 'confirm', statusLabel: 'Rejoined', dimmed: false },
           restored: { highlighted: true },
+        },
+        updateEdges: {
+          'e-1-3': { label: '', kind: 'confirm', animated: true },
         },
         addEdges: [
           { id: 'e-res-e1', from: 'restored', to: 'e1', label: 'mount hostPath', kind: 'confirm', animated: true },

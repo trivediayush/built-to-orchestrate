@@ -97,8 +97,8 @@ export const CHEATSHEET_GROUPS: CheatsheetGroup[] = [
         purpose: 'Take a consistent CKA etcd backup snapshot using certs from /etc/kubernetes/manifests/etcd.yaml',
       },
       {
-        cmd: 'ETCDCTL_API=3 etcdctl snapshot restore /opt/etcd-backup.db --data-dir=/var/lib/etcd-restored',
-        purpose: 'Restore an etcd snapshot into a clean new data-dir before updating etcd.yaml hostPath',
+        cmd: 'etcdutl snapshot restore /opt/etcd-backup.db --data-dir=/var/lib/etcd-restored',
+        purpose: 'Restore an etcd snapshot offline (etcd 3.5+/3.6+ standard) into a clean new data-dir before updating etcd.yaml hostPath',
       },
       {
         cmd: 'kubectl drain worker-01 --ignore-daemonsets --delete-emptydir-data',
@@ -155,6 +155,7 @@ export const CHEATSHEET_GROUPS: CheatsheetGroup[] = [
       {
         cmd: 'curl -sfL https://get.k3s.io | sh -s - --write-kubeconfig-mode 644',
         purpose: 'Install single-binary K3s server with bundled containerd, Flannel & SQLite/Kine',
+        note: 'Use mode 600 on shared hosts to protect cluster-admin credentials.',
       },
       {
         cmd: 'kind create cluster --name lab --config multi-node.yaml && kind load docker-image app:dev --name lab',
