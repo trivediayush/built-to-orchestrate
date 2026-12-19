@@ -11,6 +11,8 @@ import {
   RotateCcw,
   Send,
   ServerOff,
+  Terminal,
+  Wrench,
   Zap,
 } from 'lucide-react';
 import { PLATFORMS, PLATFORM_MAP } from '../data/platforms';
@@ -36,13 +38,20 @@ import {
   type LbSimState,
 } from '../logic/loadBalancerSimulator';
 import type { ClusterSimState, PlatformId, SimPod } from '../types/course';
+import type { YamlTemplateId } from '../logic/yamlCommandSimulator';
 import { useLanguage } from '../i18n/LanguageContext';
 import { UI_TEXT } from '../i18n/translations';
+import { YamlCommandLab } from './YamlCommandLab';
+import { ChallengesPanel } from './ChallengesPanel';
 
-type LabMode = 'cluster' | 'load-balancer';
+export type LabMode = 'cluster' | 'load-balancer' | 'yaml-trace' | 'challenges';
 
 interface ClusterLabViewProps {
   initialPlatform?: PlatformId;
+  initialMode?: LabMode;
+  initialTemplateId?: YamlTemplateId | null;
+  mode?: LabMode;
+  onModeChange?: (mode: LabMode) => void;
 }
 
 const LB_ALGORITHMS: LbAlgorithm[] = [
@@ -77,9 +86,20 @@ function getPodVisual(pod: SimPod) {
   };
 }
 
-export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps) {
+export function ClusterLabView({
+  initialPlatform = 'k8s',
+  initialMode = 'yaml-trace',
+  initialTemplateId = null,
+  mode,
+  onModeChange,
+}: ClusterLabViewProps) {
   const { t } = useLanguage();
-  const [labMode, setLabMode] = useState<LabMode>('cluster');
+  const [internalMode, setInternalMode] = useState<LabMode>(initialMode);
+  const labMode = mode ?? internalMode;
+  const setLabMode = (next: LabMode) => {
+    setInternalMode(next);
+    onModeChange?.(next);
+  };
 
   // --- Cluster Orchestrator State ---
   const [sim, setSim] = useState<ClusterSimState>(() =>
@@ -129,64 +149,118 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
   const maxHandled = Math.max(1, ...lb.backends.map((b) => b.totalHandled));
   const algoMeta = LB_ALGORITHM_META[lb.algorithm];
 
+  const compactModeSwitcher = (
+    <div
+      role="tablist"
+      aria-label="Choose interactive lab"
+      className="inline-flex items-center gap-1 p-1 rounded-lg bg-[var(--color-cream)] border border-[var(--color-sand-strong)] shrink-0"
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={labMode === 'yaml-trace'}
+        onClick={() => setLabMode('yaml-trace')}
+        data-testid="lab-tab-yaml"
+        className={`inline-flex items-center gap-1 h-7 px-2 rounded-md text-[11px] font-bold leading-none border whitespace-nowrap transition-colors ${
+          labMode === 'yaml-trace'
+            ? 'bg-[var(--color-marigold)] text-[#1f120a] border-[var(--color-btn-border)]'
+            : 'bg-transparent text-[var(--color-ink-body)] border-transparent hover:text-[var(--color-ink)]'
+        }`}
+      >
+        <Terminal className="w-3 h-3 shrink-0" aria-hidden="true" />
+        <span>{t(UI_TEXT.lab.yamlTab)}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={labMode === 'cluster'}
+        onClick={() => setLabMode('cluster')}
+        className={`inline-flex items-center gap-1 h-7 px-2 rounded-md text-[11px] font-bold leading-none border whitespace-nowrap transition-colors ${
+          labMode === 'cluster'
+            ? 'bg-[var(--color-marigold)] text-[#1f120a] border-[var(--color-btn-border)]'
+            : 'bg-transparent text-[var(--color-ink-body)] border-transparent hover:text-[var(--color-ink)]'
+        }`}
+      >
+        <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
+        <span>{t(UI_TEXT.lab.clusterTab)}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={labMode === 'load-balancer'}
+        onClick={() => setLabMode('load-balancer')}
+        className={`inline-flex items-center gap-1 h-7 px-2 rounded-md text-[11px] font-bold leading-none border whitespace-nowrap transition-colors ${
+          labMode === 'load-balancer'
+            ? 'bg-[#7c3aed] text-white border-[var(--color-btn-border)]'
+            : 'bg-transparent text-[var(--color-ink-body)] border-transparent hover:text-[var(--color-ink)]'
+        }`}
+      >
+        <GitFork className="w-3 h-3 shrink-0" aria-hidden="true" />
+        <span>{t(UI_TEXT.lab.lbTab)}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={labMode === 'challenges'}
+        onClick={() => setLabMode('challenges')}
+        data-testid="lab-tab-challenges"
+        className={`inline-flex items-center gap-1 h-7 px-2 rounded-md text-[11px] font-bold leading-none border whitespace-nowrap transition-colors ${
+          labMode === 'challenges'
+            ? 'bg-[var(--color-marigold)] text-[#1f120a] border-[var(--color-btn-border)]'
+            : 'bg-transparent text-[var(--color-ink-body)] border-transparent hover:text-[var(--color-ink)]'
+        }`}
+      >
+        <Wrench className="w-3 h-3 shrink-0" aria-hidden="true" />
+        <span>{t(UI_TEXT.lab.challengesTab)}</span>
+      </button>
+    </div>
+  );
+
+  // Full-Viewport 2-Pane Kubernetes YAML Studio
+  if (labMode === 'yaml-trace') {
+    return (
+      <YamlCommandLab
+        initialTemplateId={initialTemplateId}
+        modeSwitcher={compactModeSwitcher}
+      />
+    );
+  }
+
   return (
     <main className="max-w-[1440px] mx-auto px-3.5 sm:px-4 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
-      {/* Header + 2-Lab Switcher */}
+      {/* Header + 3-Lab Switcher */}
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3.5 sm:gap-4">
         <div className="space-y-1">
           <div className="text-xs font-mono font-semibold text-[var(--color-plum-deep)]">
             {labMode === 'cluster'
               ? t(UI_TEXT.lab.kickerCluster)
+              : labMode === 'challenges'
+              ? t(UI_TEXT.lab.kickerChallenges)
               : t(UI_TEXT.lab.kickerLb)}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-ink)]">
             {labMode === 'cluster'
               ? t(UI_TEXT.lab.titleCluster)
+              : labMode === 'challenges'
+              ? t(UI_TEXT.lab.titleChallenges)
               : t(UI_TEXT.lab.titleLb)}
           </h1>
-          <p className="text-sm text-[var(--color-ink-body)]">
+          <p className="text-sm text-[var(--color-ink-body)] max-w-3xl">
             {labMode === 'cluster'
               ? t(UI_TEXT.lab.subtitleCluster)
+              : labMode === 'challenges'
+              ? t(UI_TEXT.lab.subtitleChallenges)
               : t(UI_TEXT.lab.subtitleLb)}
           </p>
         </div>
 
-        {/* Clean 2-Lab Mode Tabs (reserved border prevents shift) */}
-        <div
-          role="tablist"
-          aria-label="Choose interactive lab"
-          className="grid grid-cols-[1.18fr_0.92fr] sm:inline-flex items-center gap-1.5 p-1.5 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)] shrink-0 w-full sm:w-auto xl:self-end"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={labMode === 'cluster'}
-            onClick={() => setLabMode('cluster')}
-            className={`inline-flex items-center justify-center gap-1 sm:gap-2 h-9 px-2 sm:px-3.5 rounded-lg text-[11px] sm:text-xs font-bold leading-none border whitespace-nowrap transition-colors ${
-              labMode === 'cluster'
-                ? 'bg-[var(--color-marigold)] text-[#1f120a] border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
-                : 'bg-transparent text-[var(--color-ink-body)] border-transparent hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{t(UI_TEXT.lab.clusterTab)}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={labMode === 'load-balancer'}
-            onClick={() => setLabMode('load-balancer')}
-            className={`inline-flex items-center justify-center gap-1 sm:gap-2 h-9 px-2 sm:px-3.5 rounded-lg text-[11px] sm:text-xs font-bold leading-none border whitespace-nowrap transition-colors ${
-              labMode === 'load-balancer'
-                ? 'bg-[#7c3aed] text-white border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
-                : 'bg-transparent text-[var(--color-ink-body)] border-transparent hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
-            }`}
-          >
-            <GitFork className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{t(UI_TEXT.lab.lbTab)}</span>
-          </button>
-        </div>
+        <div className="shrink-0 xl:self-end overflow-x-auto no-scrollbar max-w-full">{compactModeSwitcher}</div>
       </div>
+
+      {/* ================================================================= */}
+      {/* LAB 0: FIX THE BROKEN CLUSTER & YAML CHALLENGES                   */}
+      {/* ================================================================= */}
+      {labMode === 'challenges' && <ChallengesPanel />}
 
       {/* ================================================================= */}
       {/* LAB 1: CLUSTER ORCHESTRATOR SANDBOX                               */}
@@ -398,7 +472,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                   return (
                     <div
                       key={node.id}
-                      className={`card-paper rounded-2xl p-4 flex flex-col justify-between gap-4 transition-all ${
+                      className={`card-paper rounded-2xl p-4 flex flex-col justify-between gap-4 transition-[background-color,border-color,box-shadow] duration-150 ${
                         !node.healthy
                           ? 'bg-[var(--color-alert-soft)]/50 border-[var(--color-alert)]'
                           : isControlPlane
@@ -597,7 +671,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                       type="button"
                       onClick={() => setLb((prev) => setLbAlgorithm(prev, alg))}
                       aria-pressed={active}
-                      className={`h-8 sm:h-auto px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all ${
+                      className={`h-8 sm:h-auto px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-[background-color,border-color,color,box-shadow] duration-150 ${
                         active
                           ? 'bg-[var(--color-marigold)] text-[#1f120a] border border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
                           : 'text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]'
@@ -765,7 +839,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                     <div
                       key={backend.id}
                       data-testid={`lb-backend-${backend.id}`}
-                      className={`card-paper rounded-2xl p-4 space-y-3.5 transition-all ${
+                      className={`card-paper rounded-2xl p-4 space-y-3.5 transition-[background-color,border-color,box-shadow] duration-150 ${
                         !backend.healthy
                           ? 'bg-[var(--color-alert-soft)]/55 border-[var(--color-alert)]'
                           : isLastHit
@@ -814,7 +888,7 @@ export function ClusterLabView({ initialPlatform = 'k8s' }: ClusterLabViewProps)
                         </div>
                         <div className="h-2.5 w-full rounded-full bg-[var(--color-cream)] border border-[var(--color-sand-strong)] overflow-hidden">
                           <div
-                            className="h-full transition-all duration-300 rounded-full"
+                            className="h-full transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] rounded-full"
                             style={{
                               width: `${barWidth}%`,
                               backgroundColor: backend.healthy

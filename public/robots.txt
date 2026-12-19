@@ -1,5 +1,44 @@
+# Built to Orchestrate — Crawler & AI Assistant Permissions
+# Site: https://built-to-orchestrate.vercel.app/
+# LLM Overview: https://built-to-orchestrate.vercel.app/llms.txt
+# Full Curriculum Index: https://built-to-orchestrate.vercel.app/llms-full.txt
+
 User-agent: *
 Allow: /
 
-# Update with your production domain once connected (e.g., https://builttoorchestrate.dev/sitemap.xml)
-Sitemap: /sitemap.xml
+# Major Search Engines
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+# AI Search & LLM Crawlers
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: DuckAssistBot
+Allow: /
+
+Sitemap: https://built-to-orchestrate.vercel.app/sitemap.xml

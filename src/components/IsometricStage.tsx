@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import type { NodeAccent, SceneEdge, SceneNode, StageMetric } from '../types/course';
 import {
+  BASE_STAGE_HEIGHT,
+  BASE_STAGE_WIDTH,
   MAX_USER_ZOOM,
   MIN_USER_ZOOM,
   applyUserCameraTransform,
@@ -353,8 +355,15 @@ function getEdgeStyle(kind: SceneEdge['kind']) {
   }
 }
 
-function formatViewBox(box: CameraBox): string {
-  return `${box.x.toFixed(2)} ${box.y.toFixed(2)} ${box.w.toFixed(2)} ${box.h.toFixed(2)}`;
+const FIXED_VIEWBOX = `0 0 ${BASE_STAGE_WIDTH} ${BASE_STAGE_HEIGHT}`;
+
+function computeCameraTransformCss(box: CameraBox): string {
+  const safeW = Math.max(1, box.w);
+  const safeH = Math.max(1, box.h);
+  const scale = Math.min(BASE_STAGE_WIDTH / safeW, BASE_STAGE_HEIGHT / safeH);
+  const tx = (BASE_STAGE_WIDTH - safeW * scale) / 2 - box.x * scale;
+  const ty = (BASE_STAGE_HEIGHT - safeH * scale) / 2 - box.y * scale;
+  return `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
 }
 
 interface StageCanvasProps {
@@ -367,7 +376,7 @@ interface StageCanvasProps {
   className?: string;
 }
 
-function StageSvgCanvas({
+const StageSvgCanvas = memo(function StageSvgCanvas({
   lessonId,
   nodes,
   edges,
@@ -378,187 +387,237 @@ function StageSvgCanvas({
 }: StageCanvasProps) {
   const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
 
-  // Manual user zoom/pan offset (smoothly resets to Auto-Fit on step or lesson change)
-  const [userZoom, setUserZoom] = useState(1);
-  const [userPan, setUserPan] = useState({ x: 0, y: 0 });
+  // Display state only for zoom badge & button disabled states (dragging never triggers React re-renders)
+  const [zoomUi, setZoomUi] = useState(1);
+  const [isCustomCamera, setIsCustomCamera] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const gridRectRef = useRef<SVGRectElement | null>(null);
-  const fadeRectRef = useRef<SVGRectElement | null>(null);
+  const worldGroupRef = useRef<SVGGElement | null>(null);
+  const userZoomRef = useRef(1);
+  const userPanRef = useRef({ x: 0, y: 0 });
+  const isDraggingRef = useRef(false);
+  const rafIdRef = useRef(0);
+  const lastFrameTimeRef = useRef(0);
   const dragOriginRef = useRef<{ clientX: number; clientY: number; panX: number; panY: number } | null>(null);
 
-  // Build a lightweight scene geometry signature so manual pan/zoom resets smoothly on step transitions
+  const autoCamera = useMemo(() => computeAutoCamera(nodes, edges), [nodes, edges]);
+  const autoCameraRef = useRef<CameraBox>(autoCamera);
+  autoCameraRef.current = autoCamera;
+
+  const targetCameraRef = useRef<CameraBox>(autoCamera);
+  const currentCameraRef = useRef<CameraBox>(autoCamera);
+  const lastLessonRef = useRef<string>(lessonId);
+  const lastReplayRef = useRef<number>(replayKey);
+
+  // Build a lightweight scene geometry signature so manual pan/zoom resets smoothly on step/lesson change
   const sceneKey = useMemo(
     () => `${lessonId}:${nodes.map((n) => `${n.id}@${n.x},${n.y}`).join('|')}`,
     [lessonId, nodes]
   );
 
-  useEffect(() => {
-    setUserZoom(1);
-    setUserPan({ x: 0, y: 0 });
-  }, [sceneKey, replayKey]);
-
-  const autoCamera = useMemo(() => computeAutoCamera(nodes, edges), [nodes, edges]);
-  const targetCamera = useMemo(
-    () => applyUserCameraTransform(autoCamera, userZoom, userPan.x, userPan.y),
-    [autoCamera, userZoom, userPan.x, userPan.y]
-  );
-
-  const currentCameraRef = useRef<CameraBox>(targetCamera);
-  const lastLessonRef = useRef<string>(lessonId);
-  const lastReplayRef = useRef<number>(replayKey);
-
+  // Pure GPU-composited camera update (zero SVG viewBox invalidation, zero radialGradient re-rasterization!)
   const applyCameraToDom = useCallback((box: CameraBox) => {
-    const xStr = box.x.toFixed(2);
-    const yStr = box.y.toFixed(2);
-    const wStr = box.w.toFixed(2);
-    const hStr = box.h.toFixed(2);
-    const svg = svgRef.current;
-    if (svg) {
-      svg.setAttribute('viewBox', `${xStr} ${yStr} ${wStr} ${hStr}`);
-    }
-    const grid = gridRectRef.current;
-    if (grid) {
-      grid.setAttribute('x', xStr);
-      grid.setAttribute('y', yStr);
-      grid.setAttribute('width', wStr);
-      grid.setAttribute('height', hStr);
-    }
-    const fade = fadeRectRef.current;
-    if (fade) {
-      fade.setAttribute('x', xStr);
-      fade.setAttribute('y', yStr);
-      fade.setAttribute('width', wStr);
-      fade.setAttribute('height', hStr);
+    const group = worldGroupRef.current;
+    if (group) {
+      group.style.transform = computeCameraTransformCss(box);
     }
   }, []);
 
-  // Silky 60fps imperative SVG viewBox glide (zero React re-renders while zooming/panning)
+  const syncTargetAndAnimate = useCallback(
+    (snapImmediate = false) => {
+      const nextTarget = applyUserCameraTransform(
+        autoCameraRef.current,
+        userZoomRef.current,
+        userPanRef.current.x,
+        userPanRef.current.y
+      );
+      targetCameraRef.current = nextTarget;
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+      if (snapImmediate || prefersReducedMotion) {
+        if (rafIdRef.current) {
+          window.cancelAnimationFrame(rafIdRef.current);
+          rafIdRef.current = 0;
+        }
+        currentCameraRef.current = { ...nextTarget };
+        applyCameraToDom(nextTarget);
+        return;
+      }
+
+      if (rafIdRef.current) return;
+
+      lastFrameTimeRef.current = performance.now();
+      const tick = (now: number) => {
+        const dt = now - lastFrameTimeRef.current;
+        lastFrameTimeRef.current = now;
+        const lambda = isDraggingRef.current ? 28 : 9;
+        const { next, settled } = stepCameraSmooth(
+          currentCameraRef.current,
+          targetCameraRef.current,
+          dt,
+          lambda
+        );
+        currentCameraRef.current = next;
+        applyCameraToDom(next);
+
+        if (!settled) {
+          rafIdRef.current = window.requestAnimationFrame(tick);
+        } else {
+          rafIdRef.current = 0;
+        }
+      };
+
+      rafIdRef.current = window.requestAnimationFrame(tick);
+    },
+    [applyCameraToDom]
+  );
+
   useEffect(() => {
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    return () => {
+      if (rafIdRef.current) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = 0;
+      }
+    };
+  }, []);
+
+  // Reset manual camera smoothly whenever step geometry, lesson, or replay changes
+  useEffect(() => {
+    userZoomRef.current = 1;
+    userPanRef.current = { x: 0, y: 0 };
+    setZoomUi(1);
+    setIsCustomCamera(false);
 
     const lessonSwitched = lastLessonRef.current !== lessonId;
     const replayTriggered = lastReplayRef.current !== replayKey;
     lastLessonRef.current = lessonId;
     lastReplayRef.current = replayKey;
 
-    if (prefersReducedMotion) {
-      currentCameraRef.current = { ...targetCamera };
-      applyCameraToDom(targetCamera);
-      return;
-    }
+    const nextTarget = applyUserCameraTransform(autoCameraRef.current, 1, 0, 0);
+    targetCameraRef.current = nextTarget;
 
-    // Subtle cinematic zoom-in reveal when switching lessons or hitting Replay
     if (lessonSwitched || replayTriggered) {
       const introStart: CameraBox = {
-        x: targetCamera.x - targetCamera.w * 0.045,
-        y: targetCamera.y - targetCamera.h * 0.045,
-        w: targetCamera.w * 1.09,
-        h: targetCamera.h * 1.09,
+        x: nextTarget.x - nextTarget.w * 0.04,
+        y: nextTarget.y - nextTarget.h * 0.04,
+        w: nextTarget.w * 1.08,
+        h: nextTarget.h * 1.08,
       };
       currentCameraRef.current = introStart;
       applyCameraToDom(introStart);
     }
 
-    let rafId = 0;
-    let lastTime = performance.now();
+    syncTargetAndAnimate(false);
+  }, [sceneKey, lessonId, replayKey, applyCameraToDom, syncTargetAndAnimate]);
 
-    const tick = (now: number) => {
-      const dt = now - lastTime;
-      lastTime = now;
-      // Faster snappy tracking while dragging; silky cinematic glide on step/zoom transitions
-      const lambda = isDragging ? 26 : 8.5;
-      const { next, settled } = stepCameraSmooth(currentCameraRef.current, targetCamera, dt, lambda);
-      currentCameraRef.current = next;
-      applyCameraToDom(next);
+  // Also glide smoothly when autoCamera changes (e.g. YAML edits changing labels/edges without moving existing nodes)
+  useEffect(() => {
+    syncTargetAndAnimate(false);
+  }, [autoCamera, syncTargetAndAnimate]);
 
-      if (!settled) {
-        rafId = window.requestAnimationFrame(tick);
-      }
-    };
+  const updateZoomBadge = useCallback(() => {
+    const z = userZoomRef.current;
+    const p = userPanRef.current;
+    setZoomUi(z);
+    setIsCustomCamera(Math.abs(z - 1) > 0.02 || Math.abs(p.x) > 2 || Math.abs(p.y) > 2);
+  }, []);
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, [targetCamera, lessonId, replayKey, isDragging, applyCameraToDom]);
+  const handleZoomIn = useCallback(() => {
+    userZoomRef.current = Math.min(MAX_USER_ZOOM, Number((userZoomRef.current + 0.22).toFixed(2)));
+    updateZoomBadge();
+    syncTargetAndAnimate(false);
+  }, [updateZoomBadge, syncTargetAndAnimate]);
 
-  const handleZoomIn = () => {
-    setUserZoom((z) => Math.min(MAX_USER_ZOOM, Number((z + 0.22).toFixed(2))));
-  };
+  const handleZoomOut = useCallback(() => {
+    userZoomRef.current = Math.max(MIN_USER_ZOOM, Number((userZoomRef.current - 0.22).toFixed(2)));
+    updateZoomBadge();
+    syncTargetAndAnimate(false);
+  }, [updateZoomBadge, syncTargetAndAnimate]);
 
-  const handleZoomOut = () => {
-    setUserZoom((z) => Math.max(MIN_USER_ZOOM, Number((z - 0.22).toFixed(2))));
-  };
+  const handleResetView = useCallback(() => {
+    userZoomRef.current = 1;
+    userPanRef.current = { x: 0, y: 0 };
+    updateZoomBadge();
+    syncTargetAndAnimate(false);
+  }, [updateZoomBadge, syncTargetAndAnimate]);
 
-  const handleResetView = () => {
-    setUserZoom(1);
-    setUserPan({ x: 0, y: 0 });
-  };
-
-  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+  const handlePointerDown = useCallback((e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return;
-    // Allow smooth drag-pan when user has zoomed or wants to inspect an area
     dragOriginRef.current = {
       clientX: e.clientX,
       clientY: e.clientY,
-      panX: userPan.x,
-      panY: userPan.y,
+      panX: userPanRef.current.x,
+      panY: userPanRef.current.y,
     };
+    isDraggingRef.current = true;
     setIsDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
-  };
+  }, []);
 
-  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    const origin = dragOriginRef.current;
-    const svg = svgRef.current;
-    if (!origin || !svg) return;
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent<SVGSVGElement>) => {
+      const origin = dragOriginRef.current;
+      const svg = svgRef.current;
+      if (!origin || !svg) return;
 
-    const rect = svg.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
+      const rect = svg.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
 
-    const scaleX = currentCameraRef.current.w / rect.width;
-    const scaleY = currentCameraRef.current.h / rect.height;
-    const dx = (e.clientX - origin.clientX) * scaleX;
-    const dy = (e.clientY - origin.clientY) * scaleY;
+      const scaleX = currentCameraRef.current.w / rect.width;
+      const scaleY = currentCameraRef.current.h / rect.height;
+      const dx = (e.clientX - origin.clientX) * scaleX;
+      const dy = (e.clientY - origin.clientY) * scaleY;
 
-    setUserPan({
-      x: Math.max(-360, Math.min(360, origin.panX + dx)),
-      y: Math.max(-260, Math.min(260, origin.panY + dy)),
-    });
-  };
+      userPanRef.current = {
+        x: Math.max(-360, Math.min(360, origin.panX + dx)),
+        y: Math.max(-260, Math.min(260, origin.panY + dy)),
+      };
+      // Zero React re-renders during drag — pure imperative RAF camera glide!
+      syncTargetAndAnimate(false);
+    },
+    [syncTargetAndAnimate]
+  );
 
-  const handlePointerEnd = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!dragOriginRef.current) return;
-    dragOriginRef.current = null;
-    setIsDragging(false);
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-  };
+  const handlePointerEnd = useCallback(
+    (e: React.PointerEvent<SVGSVGElement>) => {
+      if (!dragOriginRef.current) return;
+      dragOriginRef.current = null;
+      isDraggingRef.current = false;
+      setIsDragging(false);
+      updateZoomBadge();
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    },
+    [updateZoomBadge]
+  );
 
-  const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
-    // Only intercept pinch/Ctrl+wheel zoom so normal page scrolling stays effortless
-    if (!e.ctrlKey && !e.metaKey) return;
-    e.preventDefault();
-    const delta = e.deltaY < 0 ? 0.14 : -0.14;
-    setUserZoom((z) =>
-      Math.max(MIN_USER_ZOOM, Math.min(MAX_USER_ZOOM, Number((z + delta).toFixed(2))))
-    );
-  };
+  const handleWheel = useCallback(
+    (e: React.WheelEvent<SVGSVGElement>) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.14 : -0.14;
+      userZoomRef.current = Math.max(
+        MIN_USER_ZOOM,
+        Math.min(MAX_USER_ZOOM, Number((userZoomRef.current + delta).toFixed(2)))
+      );
+      updateZoomBadge();
+      syncTargetAndAnimate(false);
+    },
+    [updateZoomBadge, syncTargetAndAnimate]
+  );
 
-  const isCustomCamera = Math.abs(userZoom - 1) > 0.02 || Math.abs(userPan.x) > 2 || Math.abs(userPan.y) > 2;
-  const initialBox = currentCameraRef.current;
+  const initialTransform = computeCameraTransformCss(currentCameraRef.current);
 
   return (
     <div className={`relative w-full h-full ${className}`}>
       <svg
         ref={svgRef}
-        key={`${idPrefix}-${lessonId}-${replayKey}`}
-        viewBox={formatViewBox(initialBox)}
+        viewBox={FIXED_VIEWBOX}
         preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label="Interactive linear isometric architecture diagram"
@@ -635,26 +694,34 @@ function StageSvgCanvas({
           </marker>
         </defs>
 
-        {/* Viewport-clipped world-space isometric grid (userSpaceOnUse pattern zooms & pans seamlessly at 60fps) */}
+        {/* Static isometric grid & soft vignette (cached once by GPU — zero re-rasterization per frame!) */}
         <rect
-          ref={gridRectRef}
-          x={initialBox.x}
-          y={initialBox.y}
-          width={initialBox.w}
-          height={initialBox.h}
+          x="0"
+          y="0"
+          width={BASE_STAGE_WIDTH}
+          height={BASE_STAGE_HEIGHT}
           fill={`url(#${idPrefix}-isoGrid)`}
           pointerEvents="none"
         />
         <rect
-          ref={fadeRectRef}
-          x={initialBox.x}
-          y={initialBox.y}
-          width={initialBox.w}
-          height={initialBox.h}
+          x="0"
+          y="0"
+          width={BASE_STAGE_WIDTH}
+          height={BASE_STAGE_HEIGHT}
           fill={`url(#${idPrefix}-isoFade)`}
           pointerEvents="none"
         />
 
+        {/* GPU-composited world camera group: pans & zooms via translate3d/scale with zero viewBox thrash */}
+        <g
+          ref={worldGroupRef}
+          style={{
+            transform: initialTransform,
+            transformOrigin: '0 0',
+            transformBox: 'view-box',
+            willChange: 'transform',
+          }}
+        >
         {/* Edges & Animated Data Packets */}
         <g>
           <AnimatePresence initial={false}>
@@ -688,10 +755,9 @@ function StageSvgCanvas({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <motion.path
-                    id={`${idPrefix}-edge-path-${lessonId}-${replayKey}-${idx}`}
+                  <path
                     d={pathD}
                     fill="none"
                     stroke={style.stroke}
@@ -699,9 +765,6 @@ function StageSvgCanvas({
                     strokeLinecap="round"
                     strokeDasharray={style.dash || undefined}
                     markerEnd={markerEnd}
-                    initial={{ pathLength: 0 }}
-                    animate={{ pathLength: 1 }}
-                    transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
                     className={
                       edge.kind === 'dashed' && !isPaused ? 'animate-dash-flow' : undefined
                     }
@@ -957,6 +1020,7 @@ function StageSvgCanvas({
             })}
           </AnimatePresence>
         </g>
+        </g>
       </svg>
 
       {/* Subtle Floating Camera Zoom Controls (Auto-Fit + Manual Zoom In/Out) */}
@@ -968,7 +1032,7 @@ function StageSvgCanvas({
         <button
           type="button"
           onClick={handleZoomOut}
-          disabled={userZoom <= MIN_USER_ZOOM}
+          disabled={zoomUi <= MIN_USER_ZOOM}
           aria-label="Zoom out diagram"
           title="Zoom out"
           className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[var(--color-ink-body)] hover:bg-[var(--color-cream)] hover:text-[var(--color-ink)] disabled:opacity-40 transition-colors"
@@ -987,12 +1051,12 @@ function StageSvgCanvas({
           }`}
         >
           <Scan className="w-3 h-3" aria-hidden="true" />
-          <span>{isCustomCamera ? `${Math.round(userZoom * 100)}%` : 'Auto'}</span>
+          <span>{isCustomCamera ? `${Math.round(zoomUi * 100)}%` : 'Auto'}</span>
         </button>
         <button
           type="button"
           onClick={handleZoomIn}
-          disabled={userZoom >= MAX_USER_ZOOM}
+          disabled={zoomUi >= MAX_USER_ZOOM}
           aria-label="Zoom in diagram"
           title="Zoom in"
           className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[var(--color-ink-body)] hover:bg-[var(--color-cream)] hover:text-[var(--color-ink)] disabled:opacity-40 transition-colors"
@@ -1002,9 +1066,9 @@ function StageSvgCanvas({
       </div>
     </div>
   );
-}
+});
 
-export function IsometricStage({
+export const IsometricStage = memo(function IsometricStage({
   lessonId,
   nodes,
   edges,
@@ -1168,11 +1232,11 @@ export function IsometricStage({
           role="dialog"
           aria-modal="true"
           aria-label={t(UI_TEXT.learn.fullDiagram)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-xs"
+          className="modal-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65"
           onClick={() => setIsExpanded(false)}
         >
           <div
-            className="w-full max-w-[1360px] h-[88dvh] card-paper rounded-2xl overflow-hidden flex flex-col shadow-2xl"
+            className="modal-panel-in w-full max-w-[1360px] h-[88dvh] card-paper rounded-2xl overflow-hidden flex flex-col shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3 border-b border-[var(--color-sand-strong)] bg-[var(--color-canvas)] flex flex-wrap items-center justify-between gap-3">
@@ -1229,4 +1293,4 @@ export function IsometricStage({
       )}
     </>
   );
-}
+});

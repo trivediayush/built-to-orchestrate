@@ -57,14 +57,46 @@ test('toggleNodeFailure evicts pods and reschedules them onto remaining healthy 
   assert.equal(state.pods.every((p) => p.nodeId !== worker1.id && p.phase === 'Running'), true);
 });
 
-test('triggerRollingUpdate progressively updates pods from v1 to v2', () => {
-  let state = createInitialCluster('kind', 2);
+test('triggerRollingUpdate maintains zero downtime (maxSurge=1, maxUnavailable=0) at every tick', () => {
+  let state = createInitialCluster('kind', 3);
   state = triggerRollingUpdate(state);
   assert.equal(state.targetVersion, 'v2');
 
-  // Advance enough reconciliation ticks for all pods to become v2 Running
-  for (let i = 0; i < 6; i++) {
+  // Immediately after starting rollout: surge pod v2 created while ALL 3 v1 pods stay Ready!
+  assert.equal(state.pods.length, 4, 'maxSurge=1 should temporarily run 4 pods for desired=3');
+  assert.ok(
+    getClusterSummary(state).readyCount >= 3,
+    `readyCount dropped below desiredReplicas on surge start: ${getClusterSummary(state).readyCount}`
+  );
+  assert.equal(state.pods.some((p) => p.version === 'v2' && p.phase === 'ContainerCreating'), true);
+
+  let sawSurge = false;
+  for (let i = 0; i < 8; i++) {
     state = reconcileCluster(state);
+    const summary = getClusterSummary(state);
+    assert.ok(
+      summary.readyCount >= 3,
+      `Tick ${i + 1}: readyCount (${summary.readyCount}) dipped below desiredReplicas (3)!`
+    );
+    assert.ok(
+      state.pods.length <= 4,
+      `Tick ${i + 1}: pod count (${state.pods.length}) exceeded desiredReplicas + maxSurge (4)!`
+    );
+    if (state.pods.length === 4) sawSurge = true;
   }
-  assert.equal(state.pods.every((p) => p.version === 'v2' && p.phase === 'Running'), true);
+
+  assert.equal(sawSurge, true);
+  assert.equal(state.pods.length, 3);
+  assert.equal(state.pods.every((p) => p.version === 'v2' && p.phase === 'Running' && p.ready), true);
+
+  // Reverse rollout v2 -> v1 also keeps zero downtime
+  state = triggerRollingUpdate(state);
+  assert.equal(state.targetVersion, 'v1');
+  for (let i = 0; i < 8; i++) {
+    state = reconcileCluster(state);
+    assert.ok(getClusterSummary(state).readyCount >= 3);
+  }
+  assert.equal(state.pods.length, 3);
+  assert.equal(state.pods.every((p) => p.version === 'v1' && p.phase === 'Running' && p.ready), true);
 });
+

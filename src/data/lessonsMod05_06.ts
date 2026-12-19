@@ -1364,7 +1364,7 @@ export const LESSONS_MOD_05_06: Lesson[] = [
       'The full Kubernetes Service FQDN format: <svc>.<namespace>.svc.cluster.local',
       'How kubelet injects /etc/resolv.conf with CoreDNS IP, search domains, and ndots:5',
       'Why short names work inside the same namespace while cross-namespace calls need <svc>.<ns>',
-      'Why external domains trigger 4 wasted DNS queries under ndots:5 (and how trailing dots or NodeLocal DNSCache fix latency)',
+      'Why external domains trigger 3 wasted search-domain NXDOMAIN lookups (up to 6 A/AAAA packets) under ndots:5 (and how trailing dots or NodeLocal DNSCache fix latency)',
     ],
     steps: buildLinearSteps([
       {
@@ -1439,21 +1439,21 @@ export const LESSONS_MOD_05_06: Lesson[] = [
         id: 'dns-4',
         shortLabel: 'ndots:5 Trap',
         category: 'Problem',
-        title: 'The ndots:5 Latency Trap: "api.stripe.com" triggers 4 NXDOMAIN lookups first!',
+        title: 'The ndots:5 Latency Trap: "api.stripe.com" triggers 3 NXDOMAIN lookups first!',
         paragraphs: [
-          'Because `api.stripe.com` has only 2 dots (`< 5`), Linux tries `api.stripe.com.payments.svc.cluster.local` (NXDOMAIN), `.svc.cluster.local` (NXDOMAIN), `.cluster.local` (NXDOMAIN) BEFORE finally querying the upstream internet DNS!',
+          'Because `api.stripe.com` has only 2 dots (`< 5`), Linux tries `api.stripe.com.payments.svc.cluster.local` (NXDOMAIN), `.svc.cluster.local` (NXDOMAIN), `.cluster.local` (NXDOMAIN) — 3 search-domain misses (up to 6 packets when counting both A and AAAA) — BEFORE finally querying the upstream internet DNS!',
           'Fix: append a **trailing dot** (`api.stripe.com.`), lower `dnsConfig.options: ndots:2`, or deploy **NodeLocal DNSCache**!',
         ],
         codeSnippet: 'dnsConfig:\n  options:\n    - { name: ndots, value: "2" }   # Cuts external DNS queries by 75%!',
         whatChanged: ['External upstream DNS added highlighting ndots:5 query amplification & fix'],
         addNodes: [
-          { id: 'up', label: 'Upstream DNS (8.8.8.8)', sublabel: 'Corefile forward . /etc/resolv.conf', x: 705, y: 360, shape: 'cloud', accent: 'orchid', status: 'alert', statusLabel: '4× Queries if ndots:5!', highlighted: true },
+          { id: 'up', label: 'Upstream DNS (8.8.8.8)', sublabel: 'Corefile forward . /etc/resolv.conf', x: 705, y: 360, shape: 'cloud', accent: 'orchid', status: 'alert', statusLabel: '3 Misses (6 A/AAAA)', highlighted: true },
         ],
         addEdges: [
           { id: 'e-dns-up', from: 'cdns', to: 'up', label: 'forward . upstream', kind: 'alert', animated: true },
         ],
         metrics: [
-          { label: 'Default ndots:5', value: '4–8 Packets / Call!', tone: 'alert' },
+          { label: 'Default ndots:5', value: '3 Misses (6–8 Pkts)', tone: 'alert' },
           { label: 'Trailing Dot', value: 'api.stripe.com. (1 Hop!)', tone: 'confirm' },
           { label: 'Scale Fix', value: 'NodeLocal DNSCache' },
         ],

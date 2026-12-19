@@ -716,7 +716,7 @@ export const LESSONS_PROD_COMPLETE: Lesson[] = [
           'In GitOps repos, teams commit only an ExternalSecret reference (pointing to secret path prod/db-creds) — never the secret value itself.',
           'The External Secrets Operator (ESO) authenticates to HashiCorp Vault, AWS Secrets Manager, or Azure Key Vault via Workload Identity and automatically refreshes values on a short interval.',
         ],
-        codeSnippet: `apiVersion: external-secrets.io/v1beta1\nkind: ExternalSecret\nspec:\n  refreshInterval: 15m\n  secretStoreRef: { name: vault-backend, kind: ClusterSecretStore }`,
+        codeSnippet: `apiVersion: external-secrets.io/v1\nkind: ExternalSecret\nspec:\n  refreshInterval: 15m\n  secretStoreRef: { name: vault-backend, kind: ClusterSecretStore }`,
         whatChanged: [
           'Vault / Cloud Secret Store connects to External Secrets Operator via OIDC Workload Identity',
         ],

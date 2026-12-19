@@ -46,11 +46,11 @@ export function SearchModal({ isOpen, onClose, onSelectHit }: SearchModalProps) 
       role="dialog"
       aria-modal="true"
       aria-label="Search Built to Orchestrate curriculum"
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-black/55 backdrop-blur-[2px]"
+      className="modal-backdrop-in fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-black/55"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl card-paper rounded-2xl overflow-hidden shadow-2xl"
+        className="modal-panel-in w-full max-w-xl card-paper rounded-2xl overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--color-sand-strong)] bg-[var(--color-paper)]">
@@ -100,15 +100,15 @@ export function SearchModal({ isOpen, onClose, onSelectHit }: SearchModalProps) 
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-[var(--color-ink)] truncate">
-                      {localizeProse(hit.title)}
+                    <div className={`text-sm font-semibold text-[var(--color-ink)] truncate ${hit.kind === 'command' ? 'font-mono text-[12.5px]' : ''}`}>
+                      {hit.kind === 'command' ? hit.title : localizeProse(hit.title)}
                     </div>
                     <div className="text-xs text-[var(--color-ink-muted)] truncate">
                       {localizeProse(hit.subtitle)}
                     </div>
                   </div>
                   <span className="text-[10px] font-mono font-bold uppercase text-[var(--color-ink-muted)] shrink-0">
-                    {hit.kind}
+                    {t(UI_TEXT.search.kinds[hit.kind])}
                   </span>
                 </button>
               </li>

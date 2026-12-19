@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import type { AppView, CourseModule, CurriculumSectionId, Lesson } from '../types/course';
 import { useLanguage } from '../i18n/LanguageContext';
-import { MODULE_ANALOGY, SECTION_LABELS, UI_TEXT } from '../i18n/translations';
+import { SECTION_LABELS, UI_TEXT, type BiText } from '../i18n/translations';
+import { GitHubIcon } from './GitHubIcon';
 import { OrchestrationDoodle } from './OrchestrationDoodle';
 
 interface ExploreViewProps {
@@ -33,9 +34,9 @@ const TRACK_META: Record<
   CurriculumSectionId,
   {
     icon: typeof Terminal;
-    simpleTitle: { en: string; hi: string };
-    simpleSummary: { en: string; hi: string };
-    techSummary: { en: string; hi: string };
+    simpleTitle: BiText;
+    simpleSummary: BiText;
+    techSummary: BiText;
     accentBar: string;
   }
 > = {
@@ -43,15 +44,15 @@ const TRACK_META: Record<
     icon: Terminal,
     simpleTitle: {
       en: 'How a Single Computer Works Inside',
-      hi: 'एक कंप्यूटर अंदर से कैसे काम करता है',
+      hi: 'How a Single Computer Works Inside',
     },
     simpleSummary: {
       en: 'Think of Linux as the building manager of a computer: it decides who gets memory, which program runs next, and keeps files locked safely.',
-      hi: 'लिनक्स को कंप्यूटर का बिल्डिंग मैनेजर समझें: यह तय करता है कि किस ऐप को कितनी मेमोरी मिलेगी और फाइलें सुरक्षित रहें।',
+      hi: 'Think of Linux as the building manager of a computer: it decides who gets memory, which program runs next, and keeps files locked safely.',
     },
     techSummary: {
       en: 'Kernel vs User Space, syscalls, PID 1 & signals, permissions, virtual memory, OOM Killer, and live Linux diagnostics (ss, lsof, tcpdump).',
-      hi: 'कर्नेल बनाम यूज़र स्पेस, syscalls, PID 1 और सिग्नल, अनुमतियाँ, वर्चुअल मेमोरी, OOM Killer और लिनक्स जांच टूल्स।',
+      hi: 'Kernel vs User Space, syscalls, PID 1 & signals, permissions, virtual memory, OOM Killer, and live Linux diagnostics (ss, lsof, tcpdump).',
     },
     accentBar: '#F59E0B',
   },
@@ -59,15 +60,15 @@ const TRACK_META: Record<
     icon: Waypoints,
     simpleTitle: {
       en: 'How Data Travels & Shares Traffic',
-      hi: 'डेटा कैसे सफ़र करता है और ट्रैफ़िक कैसे बँटता है',
+      hi: 'How Data Travels & Shares Traffic',
     },
     simpleSummary: {
       en: 'Like a postal system paired with a smart traffic receptionist: messages find the right server address and busy crowds are routed to healthy counters.',
-      hi: 'डाक व्यवस्था और स्मार्ट रिसेप्शनिस्ट की तरह: संदेश सही सर्वर तक पहुँचते हैं और भीड़ को खाली सर्वरों में बाँटा जाता है।',
+      hi: 'Like a postal system paired with a smart traffic receptionist: messages find the right server address and busy crowds are routed to healthy counters.',
     },
     techSummary: {
       en: 'TCP/TLS 1.3 handshakes, DNS, BGP, Linux network namespaces, veth pairs, iptables/eBPF, and L4/L7 Load Balancing with health checks & Anycast.',
-      hi: 'TCP/TLS हैंडशेक, DNS, BGP, नेटवर्क नेमस्पेस, veth पेयर, iptables/eBPF और L4/L7 लोड बैलेंसिंग फेलओवर।',
+      hi: 'TCP/TLS 1.3 handshakes, DNS, BGP, Linux network namespaces, veth pairs, iptables/eBPF, and L4/L7 Load Balancing with health checks & Anycast.',
     },
     accentBar: '#EA580C',
   },
@@ -75,15 +76,15 @@ const TRACK_META: Record<
     icon: Layers,
     simpleTitle: {
       en: 'Running & Auto-Healing Apps at Scale',
-      hi: 'ऐप्स को बड़े पैमाने पर चलाना और खुद ठीक करना',
+      hi: 'Running & Auto-Healing Apps at Scale',
     },
     simpleSummary: {
       en: 'Containers pack each app like a sealed shipping box. Kubernetes acts as the smart port captain—adding copies during rush hour and replacing broken boxes automatically.',
-      hi: 'कंटेनर हर ऐप को एक सुरक्षित शिपिंग बॉक्स में पैक करते हैं। कुबरनेटीस पोर्ट कैप्टन की तरह जरूरत पड़ने पर नए बॉक्स जोड़ता है।',
+      hi: 'Containers pack each app like a sealed shipping box. Kubernetes acts as the smart port captain—adding copies during rush hour and replacing broken boxes automatically.',
     },
     techSummary: {
       en: 'Namespaces, cgroups v2, Docker/Podman/containerd, etcd Raft, kube-scheduler, Deployments, Gateway API, CSI storage, K3s, EKS/AKS & SRE.',
-      hi: 'नेमस्पेस, cgroups v2, Docker/Podman, etcd Raft, शेड्यूलिंग, Deployments, Gateway API, CSI स्टोरेज और क्लाउड SRE।',
+      hi: 'Namespaces, cgroups v2, Docker/Podman/containerd, etcd Raft, kube-scheduler, Deployments, Gateway API, CSI storage, K3s, EKS/AKS & SRE.',
     },
     accentBar: '#C01874',
   },
@@ -91,15 +92,15 @@ const TRACK_META: Record<
     icon: ShieldCheck,
     simpleTitle: {
       en: 'Locking Down Apps Against Intruders',
-      hi: 'ऐप्स को बाहरी खतरों से सुरक्षित रखना',
+      hi: 'Locking Down Apps Against Intruders',
     },
     simpleSummary: {
       en: 'Just like airport security badges, luggage X-rays, and tamper seals—ensuring every app only opens the doors it actually needs.',
-      hi: 'एयरपोर्ट सुरक्षा जांच, आईडी कार्ड और सील की तरह—यह सुनिश्चित करना कि हर ऐप को केवल ज़रूरी दरवाज़ों की ही अनुमति मिले।',
+      hi: 'Just like airport security badges, luggage X-rays, and tamper seals—ensuring every app only opens the doors it actually needs.',
     },
     techSummary: {
       en: 'CKS hardening: RBAC least privilege, CIS kube-bench, Pod Security Admission, Cosign/SBOM supply chain, Falco eBPF, SPIFFE mTLS & forensics.',
-      hi: 'CKS सुरक्षा: RBAC, CIS kube-bench, Pod Security, Cosign/SBOM सप्लाई चेन, Falco eBPF, SPIFFE mTLS और इंसिडेंट रिस्पॉन्स।',
+      hi: 'CKS hardening: RBAC least privilege, CIS kube-bench, Pod Security Admission, Cosign/SBOM supply chain, Falco eBPF, SPIFFE mTLS & forensics.',
     },
     accentBar: '#7C3AED',
   },
@@ -113,7 +114,7 @@ export function ExploreView({
   onNavigateView,
   onOpenLesson,
 }: ExploreViewProps) {
-  const { lang, t, getModuleTitle, getLessonTitle } = useLanguage();
+  const { t, getModuleTitle, getModuleAnalogy, getLessonTitle } = useLanguage();
   const [audience, setAudience] = useState<AudienceMode>('simple');
   const [selectedTrack, setSelectedTrack] = useState<CurriculumSectionId>('linux');
 
@@ -396,9 +397,7 @@ export function ExploreView({
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">
                   {activeTrackModules.length}{' '}
-                  {lang === 'en' && activeTrackModules.length === 1
-                    ? 'module'
-                    : t(UI_TEXT.explore.modulesUnit)}
+                  {activeTrackModules.length === 1 ? 'module' : t(UI_TEXT.explore.modulesUnit)}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">
@@ -434,7 +433,7 @@ export function ExploreView({
             {activeTrackModules.map((mod) => {
               const firstLessonId = mod.lessonIds[0];
               const firstLesson = firstLessonId ? lessonMap[firstLessonId] : undefined;
-              const analogy = MODULE_ANALOGY[mod.id];
+              const analogyText = getModuleAnalogy(mod.id);
               const doneCount = mod.lessonIds.filter((id) => completedLessonIds.has(id)).length;
 
               return (
@@ -454,9 +453,9 @@ export function ExploreView({
                     <h4 className="text-sm font-bold text-[var(--color-ink)] leading-snug sm:min-h-[40px]">
                       {getModuleTitle(mod)}
                     </h4>
-                    {analogy && (
+                    {analogyText && (
                       <p className="text-xs leading-relaxed text-[var(--color-ink-body)] sm:min-h-[54px]">
-                        {lang === 'hi' ? analogy.hi : analogy.en}
+                        {analogyText}
                       </p>
                     )}
                     {firstLesson && (
@@ -486,16 +485,23 @@ export function ExploreView({
       {/* Quiet Editorial Footer */}
       <footer className="pt-2 pb-6 border-t border-[var(--color-sand-strong)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[var(--color-ink-muted)]">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="font-semibold text-[var(--color-ink-body)]">
-            {t(UI_TEXT.explore.footerCredit)}
-          </span>
+          <a
+            href="https://github.com/trivediayush"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t(UI_TEXT.topBar.githubAria)}
+            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[var(--color-sand-strong)] bg-[var(--color-paper)] font-semibold text-[var(--color-ink)] hover:bg-[var(--color-marigold-soft)] transition-colors"
+          >
+            <GitHubIcon className="w-3.5 h-3.5 shrink-0" />
+            <span>{t(UI_TEXT.explore.footerCredit)}</span>
+          </a>
           <a
             href="https://github.com/trivediayush/built-to-orchestrate"
             target="_blank"
             rel="noopener noreferrer"
-            className="underline underline-offset-4 hover:text-[var(--color-ink)]"
+            className="inline-flex items-center gap-1.5 underline underline-offset-4 hover:text-[var(--color-ink)]"
           >
-            {t(UI_TEXT.explore.footerViewOnGithub)}
+            <span>{t(UI_TEXT.explore.footerViewOnGithub)}</span>
           </a>
         </div>
         <div className="flex flex-wrap items-center gap-4 font-semibold">

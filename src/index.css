@@ -63,6 +63,33 @@
   --iso-callout-text: #1f120a;
   --iso-shadow-color: #1f120a;
   --iso-shadow-opacity: 0.11;
+
+  /* Harbor Doodle Light Palette (Warm Sunrise Gouache) */
+  --doodle-sky-top: #fde5ba;
+  --doodle-sky-mid: #ffefd2;
+  --doodle-sky-horizon: #fff7e6;
+  --doodle-celestial: #f59e0b;
+  --doodle-celestial-halo: #fbbf24;
+  --doodle-star-opacity: 0;
+  --doodle-cloud: #fffdf8;
+  --doodle-hill-far: #e9c99b;
+  --doodle-hill-near: #d9b07e;
+  --doodle-sea-top: #f2d9b4;
+  --doodle-sea-mid: #e6c699;
+  --doodle-sea-deep: #d3ab78;
+  --doodle-wave-crest: #fff8ea;
+  --doodle-pier-deck: #fffaf0;
+  --doodle-pier-plank: #e8cfa9;
+  --doodle-pier-side: #caa171;
+  --doodle-piling: #8e5f3d;
+  --doodle-rock-top: #c78b62;
+  --doodle-rock-mid: #a66c48;
+  --doodle-rock-dark: #7d4d31;
+  --doodle-grass: #74a662;
+  --doodle-beam: #f59e0b;
+  --doodle-glint: #fff8dc;
+  --doodle-smoke: #fff9ef;
+  --doodle-sign-bg: #fffdf8;
 }
 
 .dark {
@@ -119,6 +146,33 @@
   --iso-callout-text: #fdf4e7;
   --iso-shadow-color: #050302;
   --iso-shadow-opacity: 0.42;
+
+  /* Harbor Doodle Dark Palette (Cozy Amber Twilight) */
+  --doodle-sky-top: #1d1221;
+  --doodle-sky-mid: #311d29;
+  --doodle-sky-horizon: #4d2c28;
+  --doodle-celestial: #fcd34d;
+  --doodle-celestial-halo: #f59e0b;
+  --doodle-star-opacity: 0.85;
+  --doodle-cloud: #573539;
+  --doodle-hill-far: #332022;
+  --doodle-hill-near: #281816;
+  --doodle-sea-top: #2f1f1c;
+  --doodle-sea-mid: #241614;
+  --doodle-sea-deep: #1a100e;
+  --doodle-wave-crest: #6e4b3a;
+  --doodle-pier-deck: #3a271e;
+  --doodle-pier-plank: #4f362a;
+  --doodle-pier-side: #251712;
+  --doodle-piling: #543728;
+  --doodle-rock-top: #5e3d2d;
+  --doodle-rock-mid: #432b20;
+  --doodle-rock-dark: #2d1b13;
+  --doodle-grass: #4d7a4f;
+  --doodle-beam: #fbbf24;
+  --doodle-glint: #fde68a;
+  --doodle-smoke: #7d5b51;
+  --doodle-sign-bg: #2a1c16;
 }
 
 @layer base {
@@ -163,6 +217,11 @@
 
   code, pre, kbd {
     font-family: var(--font-mono);
+  }
+
+  button, a, [role="tab"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
@@ -235,17 +294,16 @@
 
 @keyframes ringPulse {
   0%, 100% {
-    stroke-opacity: 0.92;
-    stroke-dashoffset: 0;
+    opacity: 0.92;
   }
   50% {
-    stroke-opacity: 0.48;
-    stroke-dashoffset: -10;
+    opacity: 0.42;
   }
 }
 
 .animate-ring-pulse {
   animation: ringPulse 2.4s ease-in-out infinite;
+  will-change: opacity;
 }
 
 @keyframes packetFlow {
@@ -296,57 +354,296 @@
 
 @keyframes viewSoftReveal {
   from {
-    opacity: 0.72;
+    opacity: 0.4;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.view-soft-reveal {
+  animation: viewSoftReveal 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Hardware-accelerated Slide-Over Drawer (Zero backdrop-blur jank on PC & Mobile) */
+.drawer-backdrop {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 260ms;
+}
+
+.drawer-backdrop[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+
+.drawer-panel {
+  transform: translate3d(-100%, 0, 0);
+  will-change: transform;
+  contain: layout paint style;
+  overscroll-behavior: contain;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.drawer-panel[data-open="true"] {
+  transform: translate3d(0, 0, 0);
+}
+
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
   }
   to {
     opacity: 1;
   }
 }
 
-.view-soft-reveal {
-  animation: viewSoftReveal 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.modal-backdrop-in {
+  animation: modalBackdropIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.modal-panel-in {
+  animation: modalPanelIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Smooth GPU-friendly Grid Accordion for Curriculum Modules & Collapsibles */
+.accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.accordion-grid[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.accordion-inner {
+  overflow: hidden;
+  min-height: 0;
 }
 
 @keyframes harborFloat {
   0%, 100% {
-    transform: translateY(0px);
+    transform: translate3d(0, 0px, 0) rotate(-0.8deg);
   }
   50% {
-    transform: translateY(-2.5px);
+    transform: translate3d(0, -3.5px, 0) rotate(1.1deg);
   }
 }
 
 .doodle-float {
-  animation: harborFloat 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: harborFloat 3.4s ease-in-out infinite;
+  will-change: transform;
 }
 
 @keyframes harborWaveSlide {
   0%, 100% {
-    transform: translateX(0px);
+    transform: translate3d(0px, 0, 0);
   }
   50% {
-    transform: translateX(-8px);
+    transform: translate3d(-10px, 0, 0);
+  }
+}
+
+@keyframes harborWaveSlideAlt {
+  0%, 100% {
+    transform: translate3d(-6px, 0, 0);
+  }
+  50% {
+    transform: translate3d(8px, 0, 0);
   }
 }
 
 .doodle-wave {
-  animation: harborWaveSlide 4.4s ease-in-out infinite;
+  animation: harborWaveSlide 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.doodle-wave-alt {
+  animation: harborWaveSlideAlt 6.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes doodleCloudDrift {
+  0%, 100% {
+    transform: translate3d(0px, 0, 0);
+  }
+  50% {
+    transform: translate3d(16px, 0, 0);
+  }
+}
+
+.doodle-cloud {
+  animation: doodleCloudDrift 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.doodle-cloud-slow {
+  animation: doodleCloudDrift 19s ease-in-out infinite reverse;
+  will-change: transform;
+}
+
+@keyframes doodleSmokePuff {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.55);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(-14px, -22px, 0) scale(1.45);
+    opacity: 0;
+  }
+}
+
+.doodle-smoke-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: doodleSmokePuff 2.4s ease-out infinite;
+}
+
+.doodle-smoke-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: doodleSmokePuff 2.4s ease-out 0.8s infinite;
+}
+
+.doodle-smoke-3 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: doodleSmokePuff 2.4s ease-out 1.6s infinite;
+}
+
+@keyframes doodleGullFlap {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) scaleY(1);
+  }
+  50% {
+    transform: translate3d(6px, -4px, 0) scaleY(0.65);
+  }
+}
+
+.doodle-gull {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: doodleGullFlap 2.8s ease-in-out infinite;
+}
+
+.doodle-gull-alt {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: doodleGullFlap 3.5s ease-in-out 0.7s infinite;
+}
+
+@keyframes doodleFlagWave {
+  0%, 100% {
+    transform: skewY(0deg);
+  }
+  50% {
+    transform: skewY(-6deg);
+  }
+}
+
+.doodle-flag {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: doodleFlagWave 1.9s ease-in-out infinite;
+}
+
+@keyframes doodleTwinkle {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.doodle-twinkle {
+  animation: doodleTwinkle 2.8s ease-in-out infinite;
+}
+
+.doodle-twinkle-alt {
+  animation: doodleTwinkle 3.4s ease-in-out 1.1s infinite;
 }
 
 @keyframes beaconSweep {
   0%, 100% {
-    opacity: 0.24;
-    transform: rotate(-10deg);
+    opacity: 0.22;
+    transform: rotate(-12deg);
   }
   50% {
-    opacity: 0.45;
-    transform: rotate(12deg);
+    opacity: 0.48;
+    transform: rotate(10deg);
   }
 }
 
 .doodle-beacon {
-  transform-origin: 458px 88px;
-  animation: beaconSweep 5s ease-in-out infinite;
+  transform-origin: 468px 104px;
+  animation: beaconSweep 5.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes doodleRadarSpin {
+  0%, 100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+
+.doodle-radar {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: doodleRadarSpin 3.6s ease-in-out infinite;
+}
+
+@keyframes doodlePodBreathe {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -1.6px, 0);
+  }
+}
+
+.doodle-pod-breathe {
+  animation: doodlePodBreathe 3.2s ease-in-out infinite;
+}
+
+@keyframes doodleCraneSway {
+  0%, 100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+.doodle-hook-sway {
+  transform-origin: 0px 0px;
+  animation: doodleCraneSway 3.1s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -357,9 +654,30 @@
   .animate-ring-pulse,
   .doodle-float,
   .doodle-wave,
+  .doodle-wave-alt,
+  .doodle-cloud,
+  .doodle-cloud-slow,
+  .doodle-smoke-1,
+  .doodle-smoke-2,
+  .doodle-smoke-3,
+  .doodle-gull,
+  .doodle-gull-alt,
+  .doodle-flag,
+  .doodle-twinkle,
+  .doodle-twinkle-alt,
   .doodle-beacon,
-  .view-soft-reveal {
+  .doodle-radar,
+  .doodle-pod-breathe,
+  .doodle-hook-sway,
+  .view-soft-reveal,
+  .modal-backdrop-in,
+  .modal-panel-in {
     animation: none;
+  }
+  .drawer-backdrop,
+  .drawer-panel,
+  .accordion-grid {
+    transition: none;
   }
   .animate-packet-flow,
   .animate-packet-flow-reverse {

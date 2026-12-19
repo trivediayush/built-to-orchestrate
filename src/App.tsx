@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, Link2, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, Link2, X } from 'lucide-react';
 import { ALL_LESSONS, COURSE_MODULES, LESSON_MAP } from './data/courseCatalog';
 import { PLATFORM_MAP } from './data/platforms';
 import {
@@ -10,9 +10,13 @@ import {
   type SearchHit,
 } from './logic/courseEngine';
 import { applyPageSeo, buildPageSeo } from './logic/seoManager';
+import type { YamlTemplateId } from './logic/yamlCommandSimulator';
 import type { AppView, PlatformId } from './types/course';
+import type { LabMode } from './components/ClusterLabView';
 import { TopBar } from './components/TopBar';
 import { Preloader } from './components/Preloader';
+import { CourseSidebar } from './components/CourseSidebar';
+import { SearchModal } from './components/SearchModal';
 import { StepTimeline } from './components/StepTimeline';
 import { StepInspector } from './components/StepInspector';
 import { useLanguage } from './i18n/LanguageContext';
@@ -20,9 +24,6 @@ import { SECTION_LABELS, UI_TEXT } from './i18n/translations';
 
 const ExploreView = lazy(() =>
   import('./components/ExploreView').then((m) => ({ default: m.ExploreView }))
-);
-const CourseSidebar = lazy(() =>
-  import('./components/CourseSidebar').then((m) => ({ default: m.CourseSidebar }))
 );
 const IsometricStage = lazy(() =>
   import('./components/IsometricStage').then((m) => ({ default: m.IsometricStage }))
@@ -35,9 +36,6 @@ const ClusterLabView = lazy(() =>
 );
 const CheatsheetsView = lazy(() =>
   import('./components/CheatsheetsView').then((m) => ({ default: m.CheatsheetsView }))
-);
-const SearchModal = lazy(() =>
-  import('./components/SearchModal').then((m) => ({ default: m.SearchModal }))
 );
 
 function ViewChunkFallback() {
@@ -100,6 +98,27 @@ function detectInitialView(): AppView {
   return 'explore';
 }
 
+const LESSON_TO_YAML_TEMPLATE: Partial<Record<string, YamlTemplateId>> = {
+  'kubectl-apply-anatomy': 'deployment',
+  'reconciliation-loop': 'deployment',
+  'worker-node-internals': 'pod',
+  'pod-scaling-replicasets': 'deployment',
+  'rolling-updates': 'deployment',
+  'statefulsets-daemonsets-jobs': 'statefulset',
+  'hpa-cluster-autoscaling': 'hpa',
+  'services-kubeproxy-coredns': 'service',
+  'k8s-lb-ingress-traffic': 'ingress',
+  'ingress-gateway-api': 'ingress',
+  'network-policies': 'networkpolicy',
+  'volumes-pv-pvc-csi': 'pvc',
+  'configmaps-secrets-projected': 'configmap',
+  'rbac-serviceaccounts': 'rbac',
+  'pod-security-admission': 'pod',
+  'gitops-helm-operators': 'helm-release',
+  'secrets-kms-vault-external-secrets': 'secret',
+  'production-readiness-architecture': 'multi-doc',
+};
+
 export default function App() {
   const initialRoute = useMemo(
     () => parseHashRoute(window.location.hash, ALL_LESSONS),
@@ -109,7 +128,6 @@ export default function App() {
 
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [activeView, setActiveView] = useState<AppView>(() => detectInitialView());
-  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState<boolean>(true);
   const [activeLessonId, setActiveLessonId] = useState<string>(initialRoute.lessonId);
   const [stepIndex, setStepIndex] = useState<number>(initialRoute.stepIndex);
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformId>(
@@ -117,6 +135,8 @@ export default function App() {
   );
   const [compareTarget, setCompareTarget] = useState<PlatformId>('docker');
   const [labPlatform, setLabPlatform] = useState<PlatformId>('k8s');
+  const [labMode, setLabMode] = useState<LabMode>('yaml-trace');
+  const [pendingYamlTemplate, setPendingYamlTemplate] = useState<YamlTemplateId | null>(null);
 
   const [isPaused, setIsPaused] = useState(false);
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
@@ -194,7 +214,7 @@ export default function App() {
       if (window.location.hash !== targetHash) {
         window.history.replaceState(null, '', targetHash);
       }
-    } else if (activeView === 'explore' && window.location.hash) {
+    } else if (window.location.hash) {
       window.history.replaceState(
         null,
         '',
@@ -323,12 +343,17 @@ export default function App() {
     }
   }, []);
 
-  // Global Keyboard Shortcuts (Ctrl+K, Left/Right arrows, R replay, Space pause)
+  // Global Keyboard Shortcuts (Ctrl+K, Escape drawer, Left/Right arrows, R replay, Space pause)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsSearchOpen((open) => !open);
+        return;
+      }
+
+      if (e.key === 'Escape' && mobileMenuOpen) {
+        setMobileMenuOpen(false);
         return;
       }
 
@@ -356,7 +381,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeView, isSearchOpen, handleNextStep, handlePrevStep, handleReplay]);
+  }, [activeView, isSearchOpen, mobileMenuOpen, handleNextStep, handlePrevStep, handleReplay]);
 
   const handleSearchHit = (hit: SearchHit) => {
     if (hit.kind === 'lesson' || hit.kind === 'step') {
@@ -374,7 +399,6 @@ export default function App() {
   // Pre-warm lazy route chunks quietly right after the initial 420ms boot frame
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void import('./components/CourseSidebar');
       void import('./components/IsometricStage');
       void import('./components/ClusterLabView');
       void import('./components/PlatformCompareView');
@@ -383,15 +407,28 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  // Lock background page scroll smoothly while Curriculum drawer or Search modal is open
+  useEffect(() => {
+    if (!mobileMenuOpen && !isSearchOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileMenuOpen, isSearchOpen]);
+
   const handleOpenLesson = useCallback(
     (id: string) => handleSelectLesson(id, 0),
     [handleSelectLesson]
   );
 
+  const isWorkbenchFullViewport =
+    activeView === 'learn' || (activeView === 'lab' && labMode === 'yaml-trace');
+
   return (
     <div
       className={`min-h-screen flex flex-col bg-[var(--color-canvas)] text-[var(--color-ink)] ${
-        activeView === 'learn' ? 'xl:h-dvh xl:overflow-hidden' : ''
+        isWorkbenchFullViewport ? 'xl:h-dvh xl:overflow-hidden' : ''
       }`}
     >
       <Preloader />
@@ -422,104 +459,80 @@ export default function App() {
         </Suspense>
       )}
 
-      {/* Mobile Curriculum Slide-Over Drawer */}
-      {mobileMenuOpen && (
+      {/* Curriculum Slide-Over Atlas Drawer — Pre-mounted GPU-composited slide for instant 60fps open/close */}
+      <div
+        role="dialog"
+        aria-modal={mobileMenuOpen ? 'true' : undefined}
+        aria-hidden={!mobileMenuOpen}
+        aria-label="Course curriculum drawer"
+        data-open={mobileMenuOpen ? 'true' : 'false'}
+        inert={!mobileMenuOpen ? true : undefined}
+        className="drawer-backdrop fixed inset-0 z-40 flex bg-black/45"
+        onClick={() => setMobileMenuOpen(false)}
+      >
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Course curriculum drawer"
-          className="fixed inset-0 z-40 lg:hidden flex bg-black/55"
-          onClick={() => setMobileMenuOpen(false)}
+          data-open={mobileMenuOpen ? 'true' : 'false'}
+          className="drawer-panel w-[320px] max-w-[88vw] h-full bg-[var(--color-canvas)] border-r border-[var(--color-sand-strong)] shadow-2xl relative flex flex-col"
+          onClick={(e) => e.stopPropagation()}
         >
-          <div
-            className="w-80 max-w-[85vw] h-full bg-[var(--color-canvas)] shadow-2xl relative flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-sand-strong)]">
-              <span className="font-[var(--font-display)] font-bold text-sm text-[var(--color-ink)]">
-                Built to Orchestrate
+          <div className="flex items-center justify-between px-4 py-3.5 border-b border-[var(--color-sand)] shrink-0">
+            <div>
+              <span className="font-[var(--font-display)] font-bold text-sm text-[var(--color-ink)] block">
+                {t(UI_TEXT.sidebar.curriculum)}
               </span>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                aria-label="Close curriculum menu"
-                className="p-1.5 rounded-lg hover:bg-[var(--color-cream)] text-[var(--color-ink)]"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <span className="text-[11px] font-mono text-[var(--color-ink-muted)]">
+                {COURSE_MODULES.length} modules · {ALL_LESSONS.length} lessons
+              </span>
             </div>
-            <div className="flex-1 overflow-hidden">
-              <Suspense fallback={null}>
-                <CourseSidebar
-                  modules={COURSE_MODULES}
-                  lessonMap={LESSON_MAP}
-                  activeLessonId={activeLesson.id}
-                  completedLessonIds={completedLessonIds}
-                  onSelectLesson={(id) => handleSelectLesson(id, 0)}
-                  onResetProgress={handleResetProgress}
-                  className="border-r-0"
-                />
-              </Suspense>
-            </div>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close curriculum menu"
+              className="p-1.5 rounded-lg hover:bg-[var(--color-cream)] text-[var(--color-ink)] transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 min-h-0 overflow-hidden">
+            <CourseSidebar
+              modules={COURSE_MODULES}
+              lessonMap={LESSON_MAP}
+              activeLessonId={activeLesson.id}
+              completedLessonIds={completedLessonIds}
+              onSelectLesson={handleOpenLesson}
+              onResetProgress={handleResetProgress}
+              hideHeader
+              className="border-r-0"
+            />
           </div>
         </div>
-      )}
+      </div>
 
-      {/* Main Active View: Learn (100% Viewport-Fit Desktop Workspace with Optional Focus Mode) */}
+      {/* Main Active View: Spacious 2-Zone Visual Storyboard (Zero Code Clutter, Zero Pinned Sidebar) */}
       {activeView === 'learn' && (
-        <div
-          className={`view-soft-reveal flex-1 min-h-0 max-w-[1600px] w-full mx-auto grid grid-cols-1 xl:overflow-hidden ${
-            desktopSidebarOpen
-              ? 'lg:grid-cols-[248px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_372px]'
-              : 'lg:grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_390px]'
-          }`}
-        >
-          {/* Column 1: Course Curriculum Sidebar (Desktop, Collapsible for Clutter-Free Focus) */}
-          {desktopSidebarOpen && (
-            <div className="hidden lg:block lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] xl:static xl:h-full xl:min-h-0 xl:overflow-hidden">
-              <Suspense fallback={<div className="h-full bg-[var(--color-canvas)] border-r-[1.5px] border-[var(--color-sand-strong)]" />}>
-                <CourseSidebar
-                  modules={COURSE_MODULES}
-                  lessonMap={LESSON_MAP}
-                  activeLessonId={activeLesson.id}
-                  completedLessonIds={completedLessonIds}
-                  onSelectLesson={(id) => handleSelectLesson(id, 0)}
-                  onResetProgress={handleResetProgress}
-                />
-              </Suspense>
-            </div>
-          )}
-
-          {/* Column 2: Main Isometric Stage & Step Timeline */}
-          <main className="px-3 sm:px-5 py-2.5 sm:py-3 flex flex-col gap-2 sm:gap-2.5 min-w-0 xl:h-full xl:min-h-0 xl:overflow-hidden">
-            {/* Compact Lesson Header + Breadcrumb + Sidebar Toggle + Share Link (Fixed button heights prevent EN/HI jitter) */}
-            <header className="space-y-1 shrink-0">
+        <div className="view-soft-reveal flex-1 min-h-0 max-w-[1560px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(340px,0.75fr)] xl:grid-cols-[minmax(0,1.42fr)_minmax(390px,0.68fr)] xl:overflow-hidden">
+          {/* Left Zone: Dominant Isometric Visual Storyboard & Airy Story Scrubber */}
+          <main className="px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex flex-col gap-3 min-w-0 xl:h-full xl:min-h-0 xl:overflow-hidden">
+            {/* Calm Lesson Header + Curriculum Drawer Trigger */}
+            <header className="space-y-1.5 shrink-0">
               <div className="flex items-center justify-between gap-2 min-h-[28px] text-xs font-mono text-[var(--color-ink-muted)]">
-                <div className="flex items-center gap-1.5 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
                   <button
                     type="button"
                     onClick={() => setActiveView('explore')}
-                    className="inline-flex items-center justify-center gap-1 h-7 min-w-[82px] px-2 rounded-md font-sans text-[11px] font-semibold leading-none whitespace-nowrap bg-[var(--color-paper)] border border-[var(--color-sand-strong)] text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:border-[var(--color-ink)] transition-colors shrink-0"
+                    className="inline-flex items-center justify-center gap-1 h-7 px-2 rounded-lg font-sans text-[11px] font-semibold leading-none whitespace-nowrap bg-[var(--color-paper)] border border-[var(--color-sand-strong)] text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:border-[var(--color-ink)] transition-colors shrink-0"
                   >
                     <ArrowLeft className="w-3 h-3 shrink-0" aria-hidden="true" />
                     <span>{t(UI_TEXT.learn.backToOverview)}</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => setDesktopSidebarOpen((v) => !v)}
-                    className="hidden lg:inline-flex items-center justify-center gap-1 h-7 min-w-[116px] px-2 rounded-md font-sans text-[11px] font-semibold leading-none whitespace-nowrap bg-[var(--color-paper)] border border-[var(--color-sand-strong)] text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:border-[var(--color-ink)] transition-colors shrink-0"
+                    onClick={() => setMobileMenuOpen(true)}
+                    data-testid="open-curriculum-drawer"
+                    className="inline-flex items-center justify-center gap-1.5 h-7 px-2.5 rounded-lg font-sans text-[11px] font-semibold leading-none whitespace-nowrap bg-[var(--color-cream)] border border-[var(--color-sand-strong)] text-[var(--color-ink)] hover:bg-[var(--color-marigold-soft)] hover:border-[var(--color-btn-border)] transition-colors shrink-0"
                   >
-                    {desktopSidebarOpen ? (
-                      <>
-                        <PanelLeftClose className="w-3 h-3 shrink-0" aria-hidden="true" />
-                        <span>{t(UI_TEXT.learn.hideSidebar)}</span>
-                      </>
-                    ) : (
-                      <>
-                        <PanelLeftOpen className="w-3 h-3 shrink-0" aria-hidden="true" />
-                        <span>{t(UI_TEXT.learn.showSidebar)}</span>
-                      </>
-                    )}
+                    <BookOpen className="w-3 h-3 text-[var(--color-tangerine)] shrink-0" aria-hidden="true" />
+                    <span>{t(UI_TEXT.sidebar.curriculum)}</span>
                   </button>
                   <span className="truncate hidden sm:inline">
                     <span className="font-semibold text-[var(--color-plum-deep)]">
@@ -540,7 +553,7 @@ export default function App() {
                     type="button"
                     onClick={handleCopyShareLink}
                     aria-label="Copy shareable link to this lesson step"
-                    className={`inline-flex items-center justify-center gap-1 h-7 min-w-[74px] px-2 rounded-md font-sans text-[11px] font-semibold leading-none whitespace-nowrap border transition-colors ${
+                    className={`inline-flex items-center justify-center gap-1 h-7 px-2 rounded-lg font-sans text-[11px] font-semibold leading-none whitespace-nowrap border transition-colors ${
                       shareLinkCopied
                         ? 'bg-[var(--color-confirm-soft)] border-[var(--color-confirm)] text-[var(--color-confirm)]'
                         : 'bg-[var(--color-paper)] border-[var(--color-sand-strong)] text-[var(--color-ink-body)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]'
@@ -561,55 +574,57 @@ export default function App() {
                 </div>
               </div>
 
-              <h1 className="text-lg sm:text-[23px] font-bold tracking-tight leading-[1.24] text-[var(--color-ink)] sm:min-h-[29px]">
+              <h1 className="text-xl sm:text-[26px] font-bold tracking-tight leading-[1.2] text-[var(--color-ink)]">
                 {getLessonTitle(activeLesson)}
               </h1>
-              <p className="text-[13px] sm:text-[13.5px] leading-snug text-[var(--color-ink-body)] sm:min-h-[36px]">
+              <p className="text-[13.5px] sm:text-[14px] leading-relaxed text-[var(--color-ink-body)] max-w-3xl">
                 {getLessonSubtitle(activeLesson)}
               </p>
             </header>
 
-            {/* Runtime / Kubernetes Distribution Switcher (reserved border & fixed height prevent layout jump) */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 min-h-[40px] sm:min-h-[42px] rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)] shrink-0">
-              <span className="text-xs font-semibold text-[var(--color-ink-body)] whitespace-nowrap">
-                {t(UI_TEXT.learn.inspectOn)}
-              </span>
-              <div
-                role="tablist"
-                aria-label="Select container engine or Kubernetes distribution"
-                className="flex flex-wrap items-center gap-1"
-              >
-                {activeLesson.supportedPlatforms.map((pid) => {
-                  const p = PLATFORM_MAP[pid];
-                  const active = effectivePlatform === pid;
-                  return (
-                    <button
-                      key={pid}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setSelectedPlatform(pid)}
-                      className={`h-7 px-2.5 rounded-lg text-xs font-bold leading-none inline-flex items-center justify-center border-[1.5px] whitespace-nowrap transition-colors ${
-                        active
-                          ? 'bg-[var(--color-marigold)] text-[#1f120a] border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
-                          : 'bg-transparent text-[var(--color-ink-body)] border-transparent hover:bg-[var(--color-paper)] hover:text-[var(--color-ink)]'
-                      }`}
-                    >
-                      {p.shortName}
-                    </button>
-                  );
-                })}
+            {/* Quiet Runtime / Distribution Switcher */}
+            {activeLesson.supportedPlatforms.length > 1 && (
+              <div className="flex flex-wrap items-center gap-2 shrink-0 pt-0.5">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--color-ink-muted)] whitespace-nowrap">
+                  {t(UI_TEXT.learn.inspectOn)}
+                </span>
+                <div
+                  role="tablist"
+                  aria-label="Select container engine or Kubernetes distribution"
+                  className="flex flex-wrap items-center gap-1"
+                >
+                  {activeLesson.supportedPlatforms.map((pid) => {
+                    const p = PLATFORM_MAP[pid];
+                    const active = effectivePlatform === pid;
+                    return (
+                      <button
+                        key={pid}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setSelectedPlatform(pid)}
+                        className={`h-7 px-2.5 rounded-lg text-[11.5px] font-semibold leading-none inline-flex items-center justify-center whitespace-nowrap transition-colors ${
+                          active
+                            ? 'bg-[var(--color-ink)] text-[var(--color-canvas)] font-bold'
+                            : 'text-[var(--color-ink-body)] hover:bg-[var(--color-cream)] hover:text-[var(--color-ink)]'
+                        }`}
+                      >
+                        {p.shortName}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* Interactive Isometric Architecture Canvas */}
+            {/* Dominant Interactive Isometric Canvas */}
             <Suspense fallback={<div className="card-paper rounded-2xl flex-1 min-h-[340px]" />}>
               <IsometricStage
                 lessonId={activeLesson.id}
                 nodes={resolvedScene.nodes}
                 edges={currentStep.edges}
                 metrics={resolvedScene.metrics}
-                isPaused={isPaused}
+                isPaused={isPaused || mobileMenuOpen || isSearchOpen}
                 isAutoPlaying={isAutoPlaying}
                 replayKey={replayKey}
                 onTogglePause={() => {
@@ -626,7 +641,7 @@ export default function App() {
               />
             </Suspense>
 
-            {/* Bottom Numbered Step Timeline */}
+            {/* Borderless Story Chapter Scrubber */}
             <StepTimeline
               steps={activeLesson.steps}
               currentStepIndex={clampedStepIndex}
@@ -637,8 +652,11 @@ export default function App() {
             />
           </main>
 
-          {/* Column 3: Step Explanation + You'll Learn Checklist (Independent scroll on xl) */}
-          <div className="px-3.5 sm:px-5 xl:pl-4 xl:pr-4 py-3 border-t xl:border-t-0 xl:border-l-[1.5px] border-[var(--color-sand-strong)] bg-[var(--color-canvas)] lg:col-span-2 xl:col-span-1 xl:h-full xl:min-h-0 xl:overflow-y-auto stable-scroll">
+          {/* Right Zone: Original Warm Editorial Cards (All text openly visible, zero dropdowns) */}
+          <aside
+            aria-label="Lesson narrative and concepts"
+            className="px-4 sm:px-6 lg:pl-4 lg:pr-6 py-4 sm:py-5 border-t lg:border-t-0 lg:border-l border-[var(--color-sand)] bg-[var(--color-canvas)] xl:h-full xl:min-h-0 xl:overflow-y-auto stable-scroll"
+          >
             <StepInspector
               lesson={activeLesson}
               step={currentStep}
@@ -647,10 +665,18 @@ export default function App() {
               activePlatform={activePlatformProfile}
               completedObjectives={completedObjectives}
               hasNextLesson={Boolean(nextLesson)}
+              isAutoPlaying={isAutoPlaying}
+              onToggleAutoPlay={handleToggleAutoPlay}
+              linkedYamlTemplateId={LESSON_TO_YAML_TEMPLATE[activeLesson.id] ?? null}
+              onOpenYamlLab={(tpl) => {
+                setPendingYamlTemplate(tpl);
+                setLabMode('yaml-trace');
+                setActiveView('lab');
+              }}
               onPrevStep={handlePrevStep}
               onNextStep={handleNextStep}
             />
-          </div>
+          </aside>
         </div>
       )}
 
@@ -670,6 +696,7 @@ export default function App() {
               }
               onLaunchInLab={(pid) => {
                 setLabPlatform(pid);
+                setLabMode('cluster');
                 setActiveView('lab');
               }}
             />
@@ -678,9 +705,18 @@ export default function App() {
       )}
 
       {activeView === 'lab' && (
-        <div className="view-soft-reveal">
+        <div
+          className={`view-soft-reveal ${
+            labMode === 'yaml-trace' ? 'flex-1 min-h-0 flex flex-col xl:overflow-hidden' : ''
+          }`}
+        >
           <Suspense fallback={<ViewChunkFallback />}>
-            <ClusterLabView initialPlatform={labPlatform} />
+            <ClusterLabView
+              initialPlatform={labPlatform}
+              initialTemplateId={pendingYamlTemplate}
+              mode={labMode}
+              onModeChange={setLabMode}
+            />
           </Suspense>
         </div>
       )}
@@ -694,13 +730,11 @@ export default function App() {
       )}
 
       {isSearchOpen && (
-        <Suspense fallback={null}>
-          <SearchModal
-            isOpen={isSearchOpen}
-            onClose={() => setIsSearchOpen(false)}
-            onSelectHit={handleSearchHit}
-          />
-        </Suspense>
+        <SearchModal
+          isOpen={isSearchOpen}
+          onClose={() => setIsSearchOpen(false)}
+          onSelectHit={handleSearchHit}
+        />
       )}
     </div>
   );

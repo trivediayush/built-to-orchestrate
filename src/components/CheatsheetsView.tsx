@@ -133,8 +133,8 @@ export function CheatsheetsView() {
                         )}
                       </button>
                     </div>
-                    <div className="overflow-x-auto no-scrollbar rounded-lg bg-[var(--color-cream)] border border-[var(--color-sand)] px-2.5 py-1.5">
-                      <code className="text-[11.5px] sm:text-xs font-mono font-semibold text-[var(--color-ink)] whitespace-pre">
+                    <div className="rounded-lg bg-[var(--color-cream)] border border-[var(--color-sand)] px-2.5 py-2">
+                      <code className="text-[11.5px] sm:text-xs font-mono font-semibold text-[var(--color-ink)] whitespace-pre-wrap break-words leading-relaxed">
                         {item.cmd}
                       </code>
                     </div>
