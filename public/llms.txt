@@ -1,63 +1,38 @@
 # Built to Orchestrate
 
-> Free, interactive visual learning platform for Linux internals, networking, load balancing, Docker, Podman, containerd, Kubernetes (CKA & CKS), and production cloud security — featuring 14 modules, 65 animated visual lessons, live cluster & YAML labs, hands-on troubleshooting challenges, side-by-side runtime comparisons, copy-ready cheatsheets, and live English, Hindi, and Spanish translation.
+> Free, open-source interactive visual course and Kubernetes/Linux/Networking simulator by Ayush Trivedi (https://github.com/trivediayush/built-to-orchestrate). Built for students, CKA/CKS candidates, and senior SREs.
 
-- Canonical URL: https://built-to-orchestrate.vercel.app/
-- Full Curriculum Reference: https://built-to-orchestrate.vercel.app/llms-full.txt
-- Sitemap: https://built-to-orchestrate.vercel.app/sitemap.xml
-- Source Code: https://github.com/trivediayush/built-to-orchestrate
-- Creator: Ayush Trivedi (https://github.com/trivediayush)
-- Access: 100% Free, No Login Required, Runs in Browser
-- Languages: English (default), Hindi (हिन्दी), Spanish (Español) via live translation
-- Scale: 14 modules, 65 interactive visual lessons (~11 hours), 19 Kubernetes YAML templates, 5 hands-on troubleshooting challenges, 8 compared runtimes/distros
+Built to Orchestrate teaches 15 modules and 70 animated isometric lessons alongside a browser-based kubectl Cluster Simulator, bi-directional YAML Studio, Load Balancer Studio, 15 CKA/CKS/SRE incident labs, runtime architecture comparisons, and 6 diagnostic SRE runbooks.
 
-## Primary Platform Views
+## Core Pages & Interactive Labs
+- [Home & Overview](https://built-to-orchestrate.vercel.app/): Interactive platform overview, learning tracks, and live architecture hero.
+- [Visual Curriculum](https://built-to-orchestrate.vercel.app/curriculum): All 15 modules and 70 step-by-step animated lessons.
+- [YAML Studio](https://built-to-orchestrate.vercel.app/labs/yaml): Edit Kubernetes YAML manifests with live validation and visual stage sync.
+- [Cluster & Terminal](https://built-to-orchestrate.vercel.app/labs/cluster): Interactive kubectl terminal simulator connected to a live visual 3-node cluster.
+- [Load Balancer Studio](https://built-to-orchestrate.vercel.app/labs/lb): Simulate L4/L7 traffic routing algorithms, health checks, failover, and config generation.
+- [15 Incident Labs](https://built-to-orchestrate.vercel.app/labs/incidents): Hands-on CKA, CKS, and SRE debugging scenarios with hints and validation.
+- [Runtime Compare](https://built-to-orchestrate.vercel.app/compare): Side-by-side internals for Docker, Podman, containerd, Kubernetes, K3s, kind, EKS, and AKS.
+- [SRE Runbooks](https://built-to-orchestrate.vercel.app/runbooks): Symptom-to-root-cause diagnostic trees, Pod QoS & CIDR calculators, and CLI cheatsheets.
 
-- [Explore Home](https://built-to-orchestrate.vercel.app/): Visual overview, beginner analogy toggle vs engineer mode, interactive harbor orchestration doodle, and 4 structured learning tracks.
-- [Lessons](https://built-to-orchestrate.vercel.app/#lesson/linux-kernel-syscalls): Step-by-step animated architecture diagrams with platform toggles (Docker, Podman, containerd, K8s, K3s, EKS, AKS, kind) and learning checklists.
-- [Live Labs — Cluster Lab](https://built-to-orchestrate.vercel.app/): Interactive Kubernetes controller reconciliation simulator with true zero-downtime rolling updates (maxSurge=1, maxUnavailable=0), Pod scaling, and OOMKill self-healing.
-- [Live Labs — YAML Studio](https://built-to-orchestrate.vercel.app/): Editable Kubernetes manifest tracer supporting 19 resource kinds (including Deployment, StatefulSet, DaemonSet, CronJob, PodDisruptionBudget, ResourceQuota, Gateway API HTTPRoute, RBAC, NetworkPolicy, Helm Release) with before/after unified diff view.
-- [Live Labs — Challenges](https://built-to-orchestrate.vercel.app/): 5 guided CKA/CKS fix-the-broken-cluster/YAML missions with instant live pass/fail checks.
-- [Live Labs — Load Balancer Lab](https://built-to-orchestrate.vercel.app/): Interactive L4/L7 routing simulator (Round Robin, Weighted Round Robin, Least Connections, Consistent Hash) with backend failover.
-- [Compare](https://built-to-orchestrate.vercel.app/): Side-by-side internal architecture comparison of Docker Engine, Podman, containerd, Kubernetes (Upstream), K3s (Lightweight K8s), kind (K8s in Docker), AWS EKS, Azure AKS.
-- [Cheatsheets](https://built-to-orchestrate.vercel.app/): Copy-ready Linux, networking, Docker, Podman, kubectl, CKA, and CKS security commands plus scenario quizzes.
+## Curriculum Modules (15)
+- [Module 01: Linux OS, Processes & Permissions](https://built-to-orchestrate.vercel.app/lesson/linux-kernel-syscalls) (6 lessons) — Kernel protection rings, syscalls, processes, signals, SSH/users, file permissions, virtual memory, and daily diagnostic CLI tools.
+- [Module 02: Linux Networking, DNS & Routing](https://built-to-orchestrate.vercel.app/lesson/linux-osi-tcp-ip) (5 lessons) — OSI/TCP-IP encapsulation, TCP & TLS handshakes, DNS/ARP/BGP routing, network namespaces, veth/bridges, iptables/NAT, and eBPF.
+- [Module 03: Load Balancing & Traffic Engineering](https://built-to-orchestrate.vercel.app/lesson/lb-fundamentals-l4-l7) (6 lessons) — L4 vs L7 load balancing, routing algorithms, health checks, failover, TLS/sticky sessions, rate limiting, backpressure, and Anycast.
+- [Module 04: Container Kernel Isolation](https://built-to-orchestrate.vercel.app/lesson/namespaces-isolation) (4 lessons) — Linux namespaces, cgroups v2 resource limits, OverlayFS image layers, capabilities, seccomp, and AppArmor isolation.
+- [Module 05: Docker, Podman & OCI](https://built-to-orchestrate.vercel.app/lesson/docker-vs-podman) (4 lessons) — Docker vs Podman architecture, OCI container lifecycle, BuildKit multi-stage builds, container networking, and volumes.
+- [Module 06: Control Plane & etcd (CKA)](https://built-to-orchestrate.vercel.app/lesson/kubectl-apply-anatomy) (4 lessons) — kubectl apply anatomy, etcd Raft quorum and backup/restore, reconciliation loops, kubeadm bootstrap, and cluster upgrades.
+- [Module 07: Scheduling & Quotas (CKA)](https://built-to-orchestrate.vercel.app/lesson/scheduler-placement) (4 lessons) — kube-scheduler placement pipeline, taints/tolerations/affinity, topology spread, PriorityClasses, ResourceQuotas, and LimitRanges.
+- [Module 08: Workloads & Scaling (CKA)](https://built-to-orchestrate.vercel.app/lesson/worker-node-internals) (5 lessons) — Worker node internals, ReplicaSets, rolling updates, StatefulSets, DaemonSets, Jobs/CronJobs, HPA, and cluster autoscaling.
+- [Module 09: K8s Networking & Gateway (CKA)](https://built-to-orchestrate.vercel.app/lesson/cni-pod-networking) (6 lessons) — CNI pod networking, Services, kube-proxy, CoreDNS, LoadBalancer/Ingress, Gateway API, DNS service discovery, and NetworkPolicies.
+- [Module 10: Storage, CSI & Secrets](https://built-to-orchestrate.vercel.app/lesson/volumes-pv-pvc-csi) (3 lessons) — Volumes, PV/PVC lifecycle, CSI dynamic provisioning, ConfigMaps, Secrets, projected volumes, snapshots, and reclaim policies.
+- [Module 11: Troubleshooting, eBPF & Service Mesh](https://built-to-orchestrate.vercel.app/lesson/pod-probes-crashloop) (4 lessons) — Startup/readiness/liveness probes, CrashLoopBackOff triage, Node NotReady debugging, Cilium eBPF service mesh, XDP, and TC.
+- [Module 12: K3s, kind, EKS, AKS & GitOps](https://built-to-orchestrate.vercel.app/lesson/k3s-vs-kind) (3 lessons) — Lightweight/local Kubernetes distros (K3s vs kind), managed cloud internals (AWS EKS vs Azure AKS), Helm, and GitOps.
+- [Module 13: Production Observability & SRE](https://built-to-orchestrate.vercel.app/lesson/observability-metrics-logs-traces) (4 lessons) — Metrics/logs/traces observability, multi-cluster HA/DR failover, FinOps capacity rightsizing, and production-readiness architecture.
+- [Module 14: Cluster, Zero-Trust & Incident Security](https://built-to-orchestrate.vercel.app/lesson/rbac-serviceaccounts) (8 lessons) — RBAC, API server TLS hardening, Pod Security Admission, SBOM/Cosign supply chain, Falco runtime security, KMS/Vault, SPIFFE/mTLS, and forensics.
+- [Module 15: Platform Engineering, Delivery & AI/GPU](https://built-to-orchestrate.vercel.app/lesson/crds-operators-reconcile) (4 lessons) — CRDs and operators, progressive canary delivery, zero-downtime upgrades with PDB/drain, and AI/GPU scheduling with DRA.
 
-## Curriculum Tracks (14 Modules · 65 Lessons)
-
-### Linux Internals & OS Foundations
-- [Linux OS, Processes & Permissions](https://built-to-orchestrate.vercel.app/#lesson/linux-kernel-syscalls): 6 interactive lessons
-
-### Networking, Load Balancing & Traffic
-- [Linux Networking, DNS & Routing](https://built-to-orchestrate.vercel.app/#lesson/linux-osi-tcp-ip): 5 interactive lessons
-- [Load Balancing & Traffic Engineering](https://built-to-orchestrate.vercel.app/#lesson/lb-fundamentals-l4-l7): 6 interactive lessons
-
-### Containers, Kubernetes & Production SRE (CKA)
-- [Container Kernel Isolation](https://built-to-orchestrate.vercel.app/#lesson/namespaces-isolation): 4 interactive lessons
-- [Docker, Podman & OCI](https://built-to-orchestrate.vercel.app/#lesson/docker-vs-podman): 4 interactive lessons
-- [Control Plane & etcd (CKA)](https://built-to-orchestrate.vercel.app/#lesson/kubectl-apply-anatomy): 4 interactive lessons
-- [Scheduling & Quotas (CKA)](https://built-to-orchestrate.vercel.app/#lesson/scheduler-placement): 4 interactive lessons
-- [Workloads & Scaling (CKA)](https://built-to-orchestrate.vercel.app/#lesson/worker-node-internals): 5 interactive lessons
-- [K8s Networking & Gateway (CKA)](https://built-to-orchestrate.vercel.app/#lesson/cni-pod-networking): 6 interactive lessons
-- [Storage, CSI & Secrets](https://built-to-orchestrate.vercel.app/#lesson/volumes-pv-pvc-csi): 3 interactive lessons
-- [Troubleshooting & Service Mesh](https://built-to-orchestrate.vercel.app/#lesson/pod-probes-crashloop): 3 interactive lessons
-- [K3s, kind, EKS, AKS & GitOps](https://built-to-orchestrate.vercel.app/#lesson/k3s-vs-kind): 3 interactive lessons
-- [Production Observability & SRE](https://built-to-orchestrate.vercel.app/#lesson/observability-metrics-logs-traces): 4 interactive lessons
-
-### Kubernetes Security, Supply Chain & Incident Response (CKS)
-- [Cluster, Zero-Trust & Incident Security](https://built-to-orchestrate.vercel.app/#lesson/rbac-serviceaccounts): 8 interactive lessons
-
-## Hands-On Troubleshooting Challenges (CKA / CKS)
-
-- **Fix Failing Readiness Probe** (CKA · Starter): 0/3 Pods Ready — kubelet reports Readiness probe failed: HTTP 404 / connection refused on port 9090.
-- **Repair Mismatched Service Selector** (CKA · Starter): Requests to checkout-svc return connection refused. `kubectl get endpoints checkout-svc` shows <none>.
-- **Harden Pod for PSS Restricted** (CKS · Intermediate): Admission controller rejected billing-worker: violates Pod Security Standard "restricted:latest".
-- **Fix OOMKilled Container Limits** (CKA · Intermediate): analytics-api keeps restarting with Last State: Terminated · Reason: OOMKilled (Exit Code 137).
-- **Scale & Survive a Traffic Spike** (CKA · Hard): Live traffic doubled while 1 pod entered CrashLoopBackOff. Production is still running api:v1 with only 2 desired replicas.
-
-## Kubernetes YAML Studio Templates
-
-Deployment, Pod, Service, Ingress, StatefulSet, DaemonSet, Job, CronJob, ConfigMap, Secret, PVC / Storage, HPA Autoscaler, NetworkPolicy, RBAC Role + Binding, PodDisruptionBudget, ResourceQuota, HTTPRoute (Gateway API), Helm Release, Multi-Doc Stack (---)
-
-## Optional
-
-- [Complete 65-Lesson Knowledge Index](https://built-to-orchestrate.vercel.app/llms-full.txt): Full titles, subtitles, levels, durations, learning objectives, and step-by-step outlines for every lesson.
+## Companion Resources & Source
+- [GitHub Repository](https://github.com/trivediayush/built-to-orchestrate): Open-source code by [Ayush Trivedi](https://github.com/trivediayush).
+- [DevOps Cheatsheets](https://devops.atrivedi.online/): Quick CLI and Kubernetes command references.
+- [DevOps Practice](https://practice.atrivedi.online/): Extra hands-on DevOps practice drills and exercises.
+- [Full Knowledge Export (llms-full.txt)](https://built-to-orchestrate.vercel.app/llms-full.txt): Complete directory of all 70 lessons, summaries, key commands, and 15 incident labs.

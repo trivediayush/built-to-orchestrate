@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
   "headers": [
@@ -28,7 +31,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|llms\\.txt|llms-full\\.txt|robots\\.txt|sitemap\\.xml|site\\.webmanifest|og-card\\.png|favicon\\.svg|assets/).*)",
+      "source": "/((?!api/|llms\\.txt|llms-full\\.txt|robots\\.txt|sitemap\\.xml|site\\.webmanifest|og-card\\.png|favicon\\.svg|google1986b04559eaceed\\.html|assets/).*)",
       "destination": "/index.html"
     }
   ]

@@ -20,7 +20,6 @@ export interface BuildPageSeoInput {
 
 const BRAND_NAME = 'Built to Orchestrate';
 const SITE_SAME_AS = ['https://github.com/trivediayush/built-to-orchestrate'];
-const SUPPORTED_LANGUAGES = ['en', 'hi', 'es'];
 const AUTHOR_OBJECT = {
   '@type': 'Person',
   name: 'Ayush Trivedi',
@@ -56,9 +55,9 @@ export function buildPageSeo({
     : '/og-card.png';
 
   if (view === 'explore') {
-    const title = `${BRAND_NAME} — Visual Linux, Docker & K8s Guide`;
+    const title = `${BRAND_NAME} v2.0 — Visual Linux, Networking & K8s Studio`;
     const description =
-      'Master Linux, networking, Docker, and Kubernetes (CKA & CKS) with 65 visual lessons, live cluster labs, YAML diffs, and English, Hindi & Spanish support.';
+      'Master Linux internals, networking, eBPF, Docker, and Kubernetes with 70 visual lessons, a live kubectl terminal, 15 incident labs, and SRE runbooks.';
     return {
       title,
       description,
@@ -72,7 +71,7 @@ export function buildPageSeo({
         alternateName: title,
         description,
         url: canonicalUrl,
-        inLanguage: SUPPORTED_LANGUAGES,
+        inLanguage: 'en',
         sameAs: SITE_SAME_AS,
         author: AUTHOR_OBJECT,
       },
@@ -95,17 +94,17 @@ export function buildPageSeo({
         name: title,
         description,
         url: canonicalUrl,
-        inLanguage: SUPPORTED_LANGUAGES,
-        isPartOf: { '@type': 'WebSite', name: BRAND_NAME, url: canonicalUrl },
+        inLanguage: 'en',
+        isPartOf: { '@type': 'WebSite', name: BRAND_NAME, url: resolveCanonicalUrl(origin, '/') },
         author: AUTHOR_OBJECT,
       },
     };
   }
 
   if (view === 'lab') {
-    const title = `Live K8s Cluster, YAML & Challenge Labs | ${BRAND_NAME}`;
+    const title = `Live K8s Terminal, YAML Studio & 15 Incident Labs | ${BRAND_NAME}`;
     const description =
-      'Practice zero-downtime rolling updates, 19 Kubernetes YAML templates with diffs, CKA/CKS fix-the-cluster challenges, and L4/L7 load balancing live.';
+      'Practice kubectl in a live cluster simulator, edit 19 K8s YAML templates with stage sync, solve 15 CKA/CKS/SRE incident labs, and test load balancing.';
     return {
       title,
       description,
@@ -118,9 +117,9 @@ export function buildPageSeo({
         name: title,
         description,
         url: canonicalUrl,
-        inLanguage: SUPPORTED_LANGUAGES,
+        inLanguage: 'en',
         learningResourceType: 'Interactive Simulation',
-        educationalLevel: 'Beginner to Advanced',
+        educationalLevel: 'Beginner to Senior SRE',
         isAccessibleForFree: true,
         author: AUTHOR_OBJECT,
       },
@@ -128,9 +127,9 @@ export function buildPageSeo({
   }
 
   if (view === 'cheatsheets') {
-    const title = `Linux, Docker, kubectl & CKA/CKS Cheatsheets | ${BRAND_NAME}`;
+    const title = `SRE Runbooks, kubectl Cheatsheets & Calculators | ${BRAND_NAME}`;
     const description =
-      'Copy-ready Linux diagnostics, networking, Docker, Podman, kubectl, CKA, and CKS security commands plus interactive scenario quizzes.';
+      'Interactive symptom-to-root-cause Kubernetes diagnostic trees, QoS & Pod-CIDR calculators, and copy-ready Linux, Docker, kubectl, CKA, and CKS commands.';
     return {
       title,
       description,
@@ -143,9 +142,9 @@ export function buildPageSeo({
         name: title,
         description,
         url: canonicalUrl,
-        inLanguage: SUPPORTED_LANGUAGES,
+        inLanguage: 'en',
         learningResourceType: 'Reference Guide',
-        educationalLevel: 'Beginner to Advanced',
+        educationalLevel: 'Beginner to Senior SRE',
         isAccessibleForFree: true,
         author: AUTHOR_OBJECT,
       },
@@ -176,7 +175,7 @@ export function buildPageSeo({
       description,
       url: canonicalUrl,
       image: ogImageUrl,
-      inLanguage: SUPPORTED_LANGUAGES,
+      inLanguage: 'en',
       learningResourceType: 'Interactive Visual Lesson',
       educationalLevel: lesson.level,
       timeRequired: `PT${Math.max(1, Math.round(lesson.durationMin))}M`,

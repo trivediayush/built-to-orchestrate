@@ -1,8 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Check } from 'lucide-react';
 import type { LessonStep } from '../types/course';
-import { useLanguage } from '../i18n/LanguageContext';
-import { UI_TEXT } from '../i18n/translations';
 
 interface StepTimelineProps {
   steps: LessonStep[];
@@ -10,16 +8,11 @@ interface StepTimelineProps {
   onSelectStep: (index: number) => void;
 }
 
-/**
- * Clean, borderless horizontal story scrubber — Built to Orchestrate's signature pacing bar.
- * Shows smooth completion progress and lets learners jump to any chapter without boxed clutter.
- */
 export function StepTimeline({
   steps,
   currentStepIndex,
   onSelectStep,
 }: StepTimelineProps) {
-  const { t } = useLanguage();
   const activeItemRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -30,72 +23,92 @@ export function StepTimeline({
     });
   }, [currentStepIndex]);
 
-  const progressPct =
-    steps.length > 1 ? Math.round((currentStepIndex / (steps.length - 1)) * 100) : 100;
-
   return (
     <section
-      aria-label="Lesson chapters"
-      className="px-1 pt-1.5 pb-0.5 shrink-0 space-y-2"
+      aria-label="Lesson steps"
+      className="studio-card rounded-xl px-3.5 py-2.5 shrink-0"
     >
-      {/* Slim Continuous Story Progress Track */}
-      <div className="flex items-center gap-3">
-        <div
-          aria-hidden="true"
-          className="h-1 flex-1 rounded-full bg-[var(--color-sand)] overflow-hidden"
-        >
-          <div
-            className="h-full bg-[var(--color-tangerine)] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] rounded-full"
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
-        <span className="text-[11px] font-mono font-semibold tabular-nums text-[var(--color-ink-muted)] whitespace-nowrap shrink-0">
-          {t(UI_TEXT.learn.step)} {currentStepIndex + 1} / {steps.length}
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+          Lesson Progress
+        </span>
+        <span className="text-[11px] font-mono font-semibold tabular-nums text-[var(--ink-body)] whitespace-nowrap shrink-0">
+          Step {currentStepIndex + 1} / {steps.length}
         </span>
       </div>
 
-      {/* Airy Clickable Chapter Stops */}
-      <ol className="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-        {steps.map((step, idx) => {
-          const isCurrent = idx === currentStepIndex;
-          const isCompleted = idx < currentStepIndex;
+      <div className="overflow-x-auto no-scrollbar -mx-1 px-1">
+        <ol className="flex items-start min-w-full w-max sm:w-full">
+          {steps.map((step, idx) => {
+            const isCurrent = idx === currentStepIndex;
+            const isCompleted = idx < currentStepIndex;
+            const isFirst = idx === 0;
+            const isLast = idx === steps.length - 1;
 
-          return (
-            <li key={step.id} className="shrink-0">
-              <button
-                ref={isCurrent ? activeItemRef : undefined}
-                type="button"
-                onClick={() => onSelectStep(idx)}
-                aria-current={isCurrent ? 'step' : undefined}
-                className={`flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-plum)] ${
-                  isCurrent
-                    ? 'bg-[var(--color-ink)] text-[var(--color-canvas)] shadow-sm'
-                    : isCompleted
-                    ? 'bg-[var(--color-cream)] text-[var(--color-ink)] hover:bg-[var(--color-marigold-soft)]'
-                    : 'bg-transparent text-[var(--color-ink-muted)] hover:bg-[var(--color-cream)]/70 hover:text-[var(--color-ink)]'
-                }`}
+            return (
+              <li
+                key={step.id}
+                className="relative flex-1 min-w-[68px] flex flex-col items-center"
               >
-                <span
-                  className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-mono font-bold shrink-0 ${
-                    isCurrent
-                      ? 'bg-[var(--color-marigold)] text-[#1f120a]'
-                      : isCompleted
-                      ? 'text-[var(--color-confirm)]'
-                      : 'text-[var(--color-ink-muted)]'
-                  }`}
+                {!isFirst && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute top-[12px] left-0 w-1/2 h-[2px] transition-colors duration-200 ${
+                      idx <= currentStepIndex
+                        ? 'bg-[var(--accent-coral)]'
+                        : 'bg-[var(--border-subtle)]'
+                    }`}
+                  />
+                )}
+                {!isLast && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute top-[12px] right-0 w-1/2 h-[2px] transition-colors duration-200 ${
+                      idx < currentStepIndex
+                        ? 'bg-[var(--accent-coral)]'
+                        : 'bg-[var(--border-subtle)]'
+                    }`}
+                  />
+                )}
+                <button
+                  ref={isCurrent ? activeItemRef : undefined}
+                  type="button"
+                  onClick={() => onSelectStep(idx)}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  className="group relative z-10 flex flex-col items-center gap-1.5 w-full px-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-violet)]"
                 >
-                  {isCompleted ? (
-                    <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />
-                  ) : (
-                    idx + 1
-                  )}
-                </span>
-                <span>{step.shortLabel}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+                  <span
+                    className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-[10.5px] font-mono font-semibold tabular-nums border transition-all duration-150 ${
+                      isCurrent
+                        ? 'bg-[var(--accent-coral)] border-[var(--accent-coral)] text-white shadow-[0_0_0_3px_var(--accent-coral-soft)]'
+                        : isCompleted
+                        ? 'bg-[var(--semantic-confirm-soft)] border-[var(--semantic-confirm)] text-[var(--semantic-confirm)]'
+                        : 'bg-[var(--surface-card)] border-[var(--border-strong)] text-[var(--ink-muted)] group-hover:border-[var(--ink-primary)] group-hover:text-[var(--ink-primary)]'
+                    }`}
+                  >
+                    {isCompleted ? (
+                      <Check className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+                    ) : (
+                      idx + 1
+                    )}
+                  </span>
+                  <span
+                    className={`text-[10.5px] leading-tight text-center max-w-[96px] sm:max-w-[120px] line-clamp-1 transition-colors ${
+                      isCurrent
+                        ? 'font-bold text-[var(--ink-primary)]'
+                        : isCompleted
+                        ? 'font-medium text-[var(--ink-body)]'
+                        : 'font-medium text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)]'
+                    }`}
+                  >
+                    {step.shortLabel}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </section>
   );
 }

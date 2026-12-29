@@ -1,26 +1,28 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, BookOpen, Check, Link2, X } from 'lucide-react';
+import { Route, Switch, useLocation, useRoute } from 'wouter';
+import { Check, Link2, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { ALL_LESSONS, COURSE_MODULES, LESSON_MAP } from './data/courseCatalog';
-import { PLATFORM_MAP } from './data/platforms';
+import { CHEATSHEET_GROUPS } from './data/cheatsheets';
+import { LAB_CHALLENGES } from './data/challenges';
+import { PLATFORMS, PLATFORM_MAP } from './data/platforms';
 import {
   getAdjacentLesson,
   getCompletedObjectives,
+  lessonHasRuntimeOverrides,
+  parseCompareSlug,
   parseHashRoute,
   resolveStepForPlatform,
   type SearchHit,
 } from './logic/courseEngine';
-import { applyPageSeo, buildPageSeo } from './logic/seoManager';
+import { useDocumentMeta } from './hooks/useDocumentMeta';
 import type { YamlTemplateId } from './logic/yamlCommandSimulator';
 import type { AppView, PlatformId } from './types/course';
 import type { LabMode } from './components/ClusterLabView';
 import { TopBar } from './components/TopBar';
-import { Preloader } from './components/Preloader';
-import { CourseSidebar } from './components/CourseSidebar';
+import { CourseSidebar, type SidebarFilter } from './components/CourseSidebar';
 import { SearchModal } from './components/SearchModal';
 import { StepTimeline } from './components/StepTimeline';
 import { StepInspector } from './components/StepInspector';
-import { useLanguage } from './i18n/LanguageContext';
-import { SECTION_LABELS, UI_TEXT } from './i18n/translations';
 
 const ExploreView = lazy(() =>
   import('./components/ExploreView').then((m) => ({ default: m.ExploreView }))
@@ -40,62 +42,40 @@ const CheatsheetsView = lazy(() =>
 
 function ViewChunkFallback() {
   return (
-    <div
-      aria-busy="true"
-      className="max-w-[1380px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 min-h-[68vh]"
-    >
-      <div className="card-paper rounded-3xl p-6 sm:p-8 min-h-[340px] flex flex-col justify-between gap-4 opacity-70">
-        <div className="space-y-3">
-          <div className="h-3 w-48 rounded bg-[var(--color-sand)]" />
-          <div className="h-8 w-3/4 rounded-lg bg-[var(--color-sand)]" />
-          <div className="h-4 w-1/2 rounded bg-[var(--color-cream)]" />
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
-          <div className="h-28 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)]" />
-          <div className="h-28 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)]" />
-          <div className="h-28 rounded-xl bg-[var(--color-cream)] border border-[var(--color-sand-strong)]" />
-        </div>
+    <div aria-busy="true" className="max-w-[1380px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 min-h-[60vh]">
+      <div className="studio-card rounded-3xl p-8 min-h-[280px] animate-pulse space-y-4">
+        <div className="h-3 w-40 rounded bg-[var(--surface-subtle)]" />
+        <div className="h-8 w-2/3 rounded-lg bg-[var(--surface-subtle)]" />
+        <div className="h-4 w-1/2 rounded bg-[var(--surface-subtle)]" />
       </div>
     </div>
   );
 }
 
 const STORAGE_PROGRESS_KEY = 'bto_completed_lessons_v1';
-const STORAGE_THEME_KEY = 'bto_theme_v1';
-
-type ThemeMode = 'light' | 'dark';
-
-function loadInitialTheme(): ThemeMode {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_THEME_KEY);
-    if (saved === 'dark' || saved === 'light') return saved;
-  } catch {
-    // Ignore storage access errors
-  }
-  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-}
+const STORAGE_CHALLENGES_KEY = 'bto_completed_challenges_v1';
+const VALID_PLATFORM_IDS = new Set<string>(PLATFORMS.map((p) => p.id));
 
 function loadCompletedLessons(): Set<string> {
   try {
     const raw = window.localStorage.getItem(STORAGE_PROGRESS_KEY);
     if (!raw) return new Set();
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? new Set(parsed) : new Set();
+    return Array.isArray(parsed) ? new Set(parsed.filter((x) => typeof x === 'string')) : new Set();
   } catch {
     return new Set();
   }
 }
 
-function detectInitialView(): AppView {
-  const hash = window.location.hash;
-  if (hash && hash.startsWith('#/') && hash.length > 2) {
-    return 'learn';
+function loadSolvedChallengeCount(): number {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_CHALLENGES_KEY);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.length : 0;
+  } catch {
+    return 0;
   }
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('autostart') === '1') {
-    return 'learn';
-  }
-  return 'explore';
 }
 
 const LESSON_TO_YAML_TEMPLATE: Partial<Record<string, YamlTemplateId>> = {
@@ -120,76 +100,135 @@ const LESSON_TO_YAML_TEMPLATE: Partial<Record<string, YamlTemplateId>> = {
 };
 
 export default function App() {
-  const initialRoute = useMemo(
-    () => parseHashRoute(window.location.hash, ALL_LESSONS),
-    []
-  );
-  const { t, getLessonTitle, getLessonSubtitle } = useLanguage();
+  const [location, setLocation] = useLocation();
 
-  const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
-  const [activeView, setActiveView] = useState<AppView>(() => detectInitialView());
-  const [activeLessonId, setActiveLessonId] = useState<string>(initialRoute.lessonId);
-  const [stepIndex, setStepIndex] = useState<number>(initialRoute.stepIndex);
-  const [selectedPlatform, setSelectedPlatform] = useState<PlatformId>(
-    () => LESSON_MAP[initialRoute.lessonId]?.defaultPlatform ?? 'docker'
+  // Route matchers
+  const [isLearnStep, learnStepParams] = useRoute('/learn/:lessonId/:step');
+  const [isLearnBase, learnBaseParams] = useRoute('/learn/:lessonId');
+  const [isLessonStep, lessonStepParams] = useRoute('/lesson/:lessonId/:step');
+  const [isLessonBase, lessonBaseParams] = useRoute('/lesson/:lessonId');
+  const [isLabsYamlTpl] = useRoute('/labs/yaml/:templateId');
+  const [isLabsYaml] = useRoute('/labs/yaml');
+  const [isLabsCluster] = useRoute('/labs/cluster');
+  const [isLabsLb] = useRoute('/labs/load-balancer');
+  const [isLabsIncidentId, labsIncidentIdParams] = useRoute('/labs/incidents/:incidentId');
+  const [isLabsIncidents] = useRoute('/labs/incidents');
+  const [isIncidentDirect, incidentDirectParams] = useRoute('/incidents/:incidentId');
+  const [isLabsTab, labsTabParams] = useRoute('/labs/:tab');
+  const [isLabsBase] = useRoute('/labs');
+  const [isComparePair, comparePairParams] = useRoute('/compare/:pair');
+  const [isCompareBase] = useRoute('/compare');
+  const [isRunbooksCat, runbooksCatParams] = useRoute('/runbooks/:category');
+  const [isRunbooks] = useRoute('/runbooks');
+  const [isCurriculum] = useRoute('/curriculum');
+
+  // Legacy hash redirect (`#/:lessonId/:step` -> `/learn/:lessonId/:step`) and /curriculum alias
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash && hash.startsWith('#/') && hash.length > 2) {
+      const parsed = parseHashRoute(hash, ALL_LESSONS);
+      if (parsed.lessonId) {
+        setLocation(`/learn/${parsed.lessonId}/${parsed.stepIndex + 1}`, { replace: true });
+      }
+      return;
+    }
+    if (isCurriculum) {
+      setLocation(`/learn/${ALL_LESSONS[0].id}/1`, { replace: true });
+    }
+  }, [isCurriculum, setLocation]);
+
+  const isAnyLabRoute =
+    isLabsYamlTpl ||
+    isLabsYaml ||
+    isLabsCluster ||
+    isLabsLb ||
+    isLabsIncidentId ||
+    isLabsIncidents ||
+    isIncidentDirect ||
+    isLabsTab ||
+    isLabsBase;
+
+  const isAnyLearnRoute = isLearnStep || isLearnBase || isLessonStep || isLessonBase;
+
+  // Derived active view
+  const activeView: AppView = useMemo(() => {
+    if (isAnyLearnRoute || isCurriculum) return 'learn';
+    if (isAnyLabRoute) return 'lab';
+    if (isComparePair || isCompareBase) return 'compare';
+    if (isRunbooksCat || isRunbooks) return 'cheatsheets';
+    return 'explore';
+  }, [
+    isAnyLearnRoute,
+    isCurriculum,
+    isAnyLabRoute,
+    isComparePair,
+    isCompareBase,
+    isRunbooksCat,
+    isRunbooks,
+  ]);
+
+  const routeLessonId =
+    (isLearnStep
+      ? learnStepParams?.lessonId
+      : isLearnBase
+      ? learnBaseParams?.lessonId
+      : isLessonStep
+      ? lessonStepParams?.lessonId
+      : isLessonBase
+      ? lessonBaseParams?.lessonId
+      : undefined) ?? ALL_LESSONS[0].id;
+  const activeLesson = LESSON_MAP[routeLessonId] ?? ALL_LESSONS[0];
+  const rawStepNum = isLearnStep
+    ? Number.parseInt(learnStepParams?.step ?? '1', 10)
+    : isLessonStep
+    ? Number.parseInt(lessonStepParams?.step ?? '1', 10)
+    : 1;
+  const clampedStepIndex = Number.isNaN(rawStepNum)
+    ? 0
+    : Math.max(0, Math.min(rawStepNum - 1, activeLesson.steps.length - 1));
+  const currentStep = activeLesson.steps[clampedStepIndex];
+  const activeModule = COURSE_MODULES.find((m) => m.id === activeLesson.moduleId) ?? COURSE_MODULES[0];
+
+  const labsTabSlug = isLabsTab ? labsTabParams?.tab : undefined;
+  const labMode: LabMode =
+    isLabsCluster || labsTabSlug === 'cluster'
+      ? 'cluster'
+      : isLabsLb || labsTabSlug === 'load-balancer' || labsTabSlug === 'lb'
+      ? 'load-balancer'
+      : isLabsIncidentId || isLabsIncidents || isIncidentDirect || labsTabSlug === 'incidents'
+      ? 'challenges'
+      : 'yaml-trace';
+
+  const activeIncidentId = isLabsIncidentId
+    ? labsIncidentIdParams?.incidentId ?? null
+    : isIncidentDirect
+    ? incidentDirectParams?.incidentId ?? null
+    : null;
+
+  const comparePair = useMemo(
+    () => parseCompareSlug(isComparePair ? comparePairParams?.pair : undefined, VALID_PLATFORM_IDS),
+    [isComparePair, comparePairParams?.pair]
   );
-  const [compareTarget, setCompareTarget] = useState<PlatformId>('docker');
+
+  // UI state
+  const [selectedPlatform, setSelectedPlatform] = useState<PlatformId>(activeLesson.defaultPlatform);
   const [labPlatform, setLabPlatform] = useState<PlatformId>('k8s');
-  const [labMode, setLabMode] = useState<LabMode>('yaml-trace');
-  const [pendingYamlTemplate, setPendingYamlTemplate] = useState<YamlTemplateId | null>(null);
-
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarFilter, setSidebarFilter] = useState<SidebarFilter>('All');
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [replayKey, setReplayKey] = useState(1);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shareLinkCopied, setShareLinkCopied] = useState(false);
-  const [completedLessonIds, setCompletedLessonIds] = useState<Set<string>>(() =>
-    loadCompletedLessons()
-  );
+  const [completedLessonIds, setCompletedLessonIds] = useState<Set<string>>(() => loadCompletedLessons());
+  const [solvedChallengeCount, setSolvedChallengeCount] = useState<number>(() => loadSolvedChallengeCount());
 
-  // Reset scroll to top whenever the active top-level view or lesson changes
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [activeView, activeLessonId]);
-
-  // Sync dark/light theme class, localStorage, and theme-color meta tag
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    try {
-      window.localStorage.setItem(STORAGE_THEME_KEY, theme);
-    } catch {
-      // Ignore storage quota errors
-    }
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'dark' ? '#160f0b' : '#fdf6e9');
-    }
-  }, [theme]);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  }, []);
-
-  const activeLesson = LESSON_MAP[activeLessonId] ?? ALL_LESSONS[0];
-  const activeModule =
-    COURSE_MODULES.find((m) => m.id === activeLesson.moduleId) ?? COURSE_MODULES[0];
-  const clampedStepIndex = Math.max(
-    0,
-    Math.min(stepIndex, activeLesson.steps.length - 1)
-  );
-  const currentStep = activeLesson.steps[clampedStepIndex];
-
-  const effectivePlatform: PlatformId = activeLesson.supportedPlatforms.includes(
-    selectedPlatform
-  )
-    ? selectedPlatform
-    : activeLesson.defaultPlatform;
+  const showRuntimeSwitcher = useMemo(() => lessonHasRuntimeOverrides(activeLesson), [activeLesson]);
+  const effectivePlatform: PlatformId =
+    showRuntimeSwitcher && activeLesson.supportedPlatforms.includes(selectedPlatform)
+      ? selectedPlatform
+      : activeLesson.defaultPlatform;
   const activePlatformProfile = PLATFORM_MAP[effectivePlatform];
 
   const resolvedScene = useMemo(
@@ -207,47 +246,24 @@ export default function App() {
     [activeLesson.id]
   );
 
-  // Sync URL hash for Learn mode and update dynamic SEO metadata + JSON-LD
-  useEffect(() => {
-    if (activeView === 'learn') {
-      const targetHash = `#/${activeLesson.id}/${clampedStepIndex + 1}`;
-      if (window.location.hash !== targetHash) {
-        window.history.replaceState(null, '', targetHash);
-      }
-    } else if (window.location.hash) {
-      window.history.replaceState(
-        null,
-        '',
-        `${window.location.pathname}${window.location.search}`
-      );
-    }
+  // Sync dynamic SEO metadata for every route
+  useDocumentMeta({
+    view: activeView,
+    labMode,
+    lesson: activeLesson,
+    module: activeModule,
+    stepIndex: clampedStepIndex,
+    pathname: location,
+  });
 
-    const seo = buildPageSeo({
-      view: activeView,
-      lesson: activeLesson,
-      module: activeModule,
-      stepIndex: clampedStepIndex,
-      origin: window.location.origin,
-      pathname: window.location.pathname,
-    });
-    applyPageSeo(seo);
-  }, [activeView, activeLesson, activeModule, clampedStepIndex]);
-
-  // Respond to direct hash URL navigation and browser Back/Forward
+  // Reset scroll on top-level view / lesson change
   useEffect(() => {
-    const onHashChange = () => {
-      const parsed = parseHashRoute(window.location.hash, ALL_LESSONS);
-      setActiveLessonId(parsed.lessonId);
-      setStepIndex(parsed.stepIndex);
-      setActiveView('learn');
-      setIsAutoPlaying(false);
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+    window.scrollTo(0, 0);
+  }, [activeView, activeLesson.id]);
 
-  // Mark lesson completed when learner reaches its final step
+  // Mark lesson completed on final step
   useEffect(() => {
+    if (activeView !== 'learn') return;
     if (clampedStepIndex === activeLesson.steps.length - 1) {
       setCompletedLessonIds((prev) => {
         if (prev.has(activeLesson.id)) return prev;
@@ -256,14 +272,14 @@ export default function App() {
         try {
           window.localStorage.setItem(STORAGE_PROGRESS_KEY, JSON.stringify([...next]));
         } catch {
-          // Ignore storage quota errors
+          // ignore
         }
         return next;
       });
     }
-  }, [activeLesson, clampedStepIndex]);
+  }, [activeView, activeLesson.id, activeLesson.steps.length, clampedStepIndex]);
 
-  // Linear Auto-Play stepper
+  // Auto-play stepper
   useEffect(() => {
     if (!isAutoPlaying || isPaused || activeView !== 'learn') return;
     if (clampedStepIndex >= activeLesson.steps.length - 1) {
@@ -271,67 +287,71 @@ export default function App() {
       return;
     }
     const timer = window.setTimeout(() => {
-      setStepIndex((idx) => Math.min(idx + 1, activeLesson.steps.length - 1));
-    }, 2400);
+      setLocation(`/learn/${activeLesson.id}/${clampedStepIndex + 2}`);
+    }, 2600);
     return () => window.clearTimeout(timer);
-  }, [isAutoPlaying, isPaused, activeView, clampedStepIndex, activeLesson.steps.length]);
+  }, [isAutoPlaying, isPaused, activeView, activeLesson.id, activeLesson.steps.length, clampedStepIndex, setLocation]);
 
-  const handleSelectLesson = useCallback((lessonId: string, targetStep = 0) => {
-    const lesson = LESSON_MAP[lessonId];
-    if (!lesson) return;
-    setActiveLessonId(lesson.id);
-    setStepIndex(Math.max(0, Math.min(targetStep, lesson.steps.length - 1)));
-    setSelectedPlatform((prev) =>
-      lesson.supportedPlatforms.includes(prev) ? prev : lesson.defaultPlatform
-    );
-    setActiveView('learn');
-    setIsPaused(false);
-    setIsAutoPlaying(false);
-    setMobileMenuOpen(false);
-  }, []);
+  const navigate = useCallback(
+    (path: string) => {
+      setMobileMenuOpen(false);
+      setIsAutoPlaying(false);
+      setLocation(path);
+    },
+    [setLocation]
+  );
+
+  const handleSelectLesson = useCallback(
+    (lessonId: string, stepIdx = 0) => {
+      const target = LESSON_MAP[lessonId];
+      if (!target) return;
+      setIsPaused(false);
+      setIsAutoPlaying(false);
+      setMobileMenuOpen(false);
+      setSelectedPlatform((prev) => (target.supportedPlatforms.includes(prev) ? prev : target.defaultPlatform));
+      setLocation(`/learn/${target.id}/${Math.max(1, stepIdx + 1)}`);
+    },
+    [setLocation]
+  );
 
   const handleNextStep = useCallback(() => {
     setIsAutoPlaying(false);
     if (clampedStepIndex < activeLesson.steps.length - 1) {
-      setStepIndex(clampedStepIndex + 1);
+      setLocation(`/learn/${activeLesson.id}/${clampedStepIndex + 2}`);
     } else if (nextLesson) {
       handleSelectLesson(nextLesson.id, 0);
     }
-  }, [clampedStepIndex, activeLesson.steps.length, nextLesson, handleSelectLesson]);
+  }, [clampedStepIndex, activeLesson, nextLesson, setLocation, handleSelectLesson]);
 
   const handlePrevStep = useCallback(() => {
     setIsAutoPlaying(false);
     if (clampedStepIndex > 0) {
-      setStepIndex(clampedStepIndex - 1);
+      setLocation(`/learn/${activeLesson.id}/${clampedStepIndex}`);
     }
-  }, [clampedStepIndex]);
+  }, [clampedStepIndex, activeLesson.id, setLocation]);
 
   const handleReplay = useCallback(() => {
     setIsPaused(false);
     setIsAutoPlaying(false);
-    setStepIndex(0);
     setReplayKey((k) => k + 1);
-  }, []);
+    setLocation(`/learn/${activeLesson.id}/1`);
+  }, [activeLesson.id, setLocation]);
 
   const handleToggleAutoPlay = useCallback(() => {
     setIsPaused(false);
     setIsAutoPlaying((playing) => {
       if (!playing && clampedStepIndex >= activeLesson.steps.length - 1) {
-        setStepIndex(0);
+        setLocation(`/learn/${activeLesson.id}/1`);
       }
       return !playing;
     });
-  }, [clampedStepIndex, activeLesson.steps.length]);
+  }, [clampedStepIndex, activeLesson.id, activeLesson.steps.length, setLocation]);
 
-  const handleCopyShareLink = useCallback(async () => {
-    const shareUrl = `${window.location.origin}${window.location.pathname}#/${activeLesson.id}/${clampedStepIndex + 1}`;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-    } catch {
-      // Clipboard fallback silently handled
-    }
+  const handleCopyShareLink = useCallback(() => {
+    const shareUrl = `${window.location.origin}/learn/${activeLesson.id}/${clampedStepIndex + 1}`;
+    void navigator.clipboard?.writeText(shareUrl).catch(() => undefined);
     setShareLinkCopied(true);
-    window.setTimeout(() => setShareLinkCopied(false), 1600);
+    window.setTimeout(() => setShareLinkCopied(false), 1500);
   }, [activeLesson.id, clampedStepIndex]);
 
   const handleResetProgress = useCallback(() => {
@@ -339,11 +359,21 @@ export default function App() {
     try {
       window.localStorage.removeItem(STORAGE_PROGRESS_KEY);
     } catch {
-      // Ignore storage errors
+      // ignore
     }
   }, []);
 
-  // Global Keyboard Shortcuts (Ctrl+K, Escape drawer, Left/Right arrows, R replay, Space pause)
+  const handleLabModeChange = useCallback(
+    (nextMode: LabMode) => {
+      if (nextMode === 'cluster') navigate('/labs/cluster');
+      else if (nextMode === 'load-balancer') navigate('/labs/load-balancer');
+      else if (nextMode === 'challenges') navigate('/labs/incidents');
+      else navigate('/labs/yaml');
+    },
+    [navigate]
+  );
+
+  // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -351,391 +381,424 @@ export default function App() {
         setIsSearchOpen((open) => !open);
         return;
       }
-
       if (e.key === 'Escape' && mobileMenuOpen) {
         setMobileMenuOpen(false);
         return;
       }
-
       if (isSearchOpen) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const hasMod = e.metaKey || e.ctrlKey || e.altKey;
 
       if (activeView === 'learn') {
-        if (e.key === 'ArrowRight') {
+        if (e.key === 'ArrowRight' && !hasMod) {
           e.preventDefault();
           handleNextStep();
-        } else if (e.key === 'ArrowLeft') {
+        } else if (e.key === 'ArrowLeft' && !hasMod) {
           e.preventDefault();
           handlePrevStep();
-        } else if (e.key.toLowerCase() === 'r') {
+        } else if (e.key.toLowerCase() === 'r' && !hasMod) {
           e.preventDefault();
           handleReplay();
-        } else if (e.key === ' ') {
+        } else if (e.key === ' ' && !hasMod && tag !== 'BUTTON' && tag !== 'A') {
           e.preventDefault();
           setIsAutoPlaying(false);
           setIsPaused((p) => !p);
         }
       }
     };
-
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeView, isSearchOpen, mobileMenuOpen, handleNextStep, handlePrevStep, handleReplay]);
 
   const handleSearchHit = (hit: SearchHit) => {
-    if (hit.kind === 'lesson' || hit.kind === 'step') {
-      if (hit.lessonId) {
-        handleSelectLesson(hit.lessonId, hit.stepIndex ?? 0);
-      }
+    if ((hit.kind === 'lesson' || hit.kind === 'step') && hit.lessonId) {
+      handleSelectLesson(hit.lessonId, hit.stepIndex ?? 0);
+    } else if (hit.kind === 'challenge' && hit.challengeId) {
+      navigate(`/labs/incidents/${hit.challengeId}`);
+    } else if (hit.kind === 'runbook' && hit.symptomId) {
+      navigate(`/runbooks/${hit.symptomId}`);
     } else if (hit.kind === 'platform' && hit.platformId) {
-      setCompareTarget(hit.platformId);
-      setActiveView('compare');
+      const right = hit.platformId === 'docker' ? 'podman' : hit.platformId === 'k8s' ? 'k3s' : 'k8s';
+      navigate(`/compare/${hit.platformId}-vs-${right}`);
     } else if (hit.kind === 'command') {
-      setActiveView('cheatsheets');
+      navigate('/runbooks');
     }
   };
 
-  // Pre-warm lazy route chunks quietly right after the initial 420ms boot frame
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void import('./components/IsometricStage');
-      void import('./components/ClusterLabView');
-      void import('./components/PlatformCompareView');
-      void import('./components/CheatsheetsView');
-    }, 480);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  // Lock background page scroll smoothly while Curriculum drawer or Search modal is open
-  useEffect(() => {
-    if (!mobileMenuOpen && !isSearchOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [mobileMenuOpen, isSearchOpen]);
-
-  const handleOpenLesson = useCallback(
-    (id: string) => handleSelectLesson(id, 0),
-    [handleSelectLesson]
-  );
-
-  const isWorkbenchFullViewport =
+  const isFullViewportWorkbench =
     activeView === 'learn' || (activeView === 'lab' && labMode === 'yaml-trace');
 
   return (
     <div
-      className={`min-h-screen flex flex-col bg-[var(--color-canvas)] text-[var(--color-ink)] ${
-        isWorkbenchFullViewport ? 'xl:h-dvh xl:overflow-hidden' : ''
+      className={`min-h-screen flex flex-col bg-[var(--surface-canvas)] text-[var(--ink-primary)] ${
+        isFullViewportWorkbench ? 'xl:h-dvh xl:overflow-hidden' : ''
       }`}
     >
-      <Preloader />
-
       <TopBar
         activeView={activeView}
-        onSelectView={(view) => {
-          setActiveView(view);
-          setMobileMenuOpen(false);
-        }}
+        onNavigate={navigate}
         onOpenSearch={() => setIsSearchOpen(true)}
         onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
-        theme={theme}
-        onToggleTheme={toggleTheme}
+        learnDefaultPath={`/learn/${activeLesson.id}/${clampedStepIndex + 1}`}
       />
 
-      {/* Dedicated Landing / Platform Explorer Page */}
-      {activeView === 'explore' && (
-        <Suspense fallback={<ViewChunkFallback />}>
-          <ExploreView
-            modules={COURSE_MODULES}
-            lessonMap={LESSON_MAP}
-            completedLessonIds={completedLessonIds}
-            activeLessonId={activeLesson.id}
-            onNavigateView={(view) => setActiveView(view)}
-            onOpenLesson={handleOpenLesson}
-          />
-        </Suspense>
-      )}
-
-      {/* Curriculum Slide-Over Atlas Drawer — Pre-mounted GPU-composited slide for instant 60fps open/close */}
-      <div
-        role="dialog"
-        aria-modal={mobileMenuOpen ? 'true' : undefined}
-        aria-hidden={!mobileMenuOpen}
-        aria-label="Course curriculum drawer"
-        data-open={mobileMenuOpen ? 'true' : 'false'}
-        inert={!mobileMenuOpen ? true : undefined}
-        className="drawer-backdrop fixed inset-0 z-40 flex bg-black/45"
-        onClick={() => setMobileMenuOpen(false)}
-      >
+      {/* Mobile Slide-Over Curriculum Drawer */}
+      {mobileMenuOpen && (
         <div
-          data-open={mobileMenuOpen ? 'true' : 'false'}
-          className="drawer-panel w-[320px] max-w-[88vw] h-full bg-[var(--color-canvas)] border-r border-[var(--color-sand-strong)] shadow-2xl relative flex flex-col"
-          onClick={(e) => e.stopPropagation()}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Course curriculum menu"
+          className="lg:hidden fixed inset-0 z-40 flex bg-black/45 modal-backdrop-in"
+          onClick={() => setMobileMenuOpen(false)}
         >
-          <div className="flex items-center justify-between px-4 py-3.5 border-b border-[var(--color-sand)] shrink-0">
-            <div>
-              <span className="font-[var(--font-display)] font-bold text-sm text-[var(--color-ink)] block">
-                {t(UI_TEXT.sidebar.curriculum)}
-              </span>
-              <span className="text-[11px] font-mono text-[var(--color-ink-muted)]">
-                {COURSE_MODULES.length} modules · {ALL_LESSONS.length} lessons
-              </span>
+          <div
+            className="w-[300px] max-w-[86vw] h-full bg-[var(--surface-card)] border-r border-[var(--border-subtle)] shadow-2xl flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-subtle)]">
+              <span className="font-bold text-sm">Curriculum</span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close curriculum menu"
+                className="p-1 rounded hover:bg-[var(--surface-subtle)]"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              aria-label="Close curriculum menu"
-              className="p-1.5 rounded-lg hover:bg-[var(--color-cream)] text-[var(--color-ink)] transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="flex-1 min-h-0 overflow-hidden">
-            <CourseSidebar
-              modules={COURSE_MODULES}
-              lessonMap={LESSON_MAP}
-              activeLessonId={activeLesson.id}
-              completedLessonIds={completedLessonIds}
-              onSelectLesson={handleOpenLesson}
-              onResetProgress={handleResetProgress}
-              hideHeader
-              className="border-r-0"
-            />
+            <div className="flex-1 min-h-0">
+              <CourseSidebar
+                modules={COURSE_MODULES}
+                lessonMap={LESSON_MAP}
+                activeLessonId={activeLesson.id}
+                completedLessonIds={completedLessonIds}
+                solvedChallengeCount={solvedChallengeCount}
+                totalChallengeCount={LAB_CHALLENGES.length}
+                activeFilter={sidebarFilter}
+                onChangeFilter={setSidebarFilter}
+                onSelectLesson={(id) => handleSelectLesson(id, 0)}
+                onResetProgress={handleResetProgress}
+                onCloseMobile={() => setMobileMenuOpen(false)}
+              />
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Main Active View: Spacious 2-Zone Visual Storyboard (Zero Code Clutter, Zero Pinned Sidebar) */}
-      {activeView === 'learn' && (
-        <div className="view-soft-reveal flex-1 min-h-0 max-w-[1560px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(340px,0.75fr)] xl:grid-cols-[minmax(0,1.42fr)_minmax(390px,0.68fr)] xl:overflow-hidden">
-          {/* Left Zone: Dominant Isometric Visual Storyboard & Airy Story Scrubber */}
-          <main className="px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex flex-col gap-3 min-w-0 xl:h-full xl:min-h-0 xl:overflow-hidden">
-            {/* Calm Lesson Header + Curriculum Drawer Trigger */}
-            <header className="space-y-1.5 shrink-0">
-              <div className="flex items-center justify-between gap-2 min-h-[28px] text-xs font-mono text-[var(--color-ink-muted)]">
-                <div className="flex items-center gap-2 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('explore')}
-                    className="inline-flex items-center justify-center gap-1 h-7 px-2 rounded-lg font-sans text-[11px] font-semibold leading-none whitespace-nowrap bg-[var(--color-paper)] border border-[var(--color-sand-strong)] text-[var(--color-ink-body)] hover:text-[var(--color-ink)] hover:border-[var(--color-ink)] transition-colors shrink-0"
-                  >
-                    <ArrowLeft className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span>{t(UI_TEXT.learn.backToOverview)}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMobileMenuOpen(true)}
-                    data-testid="open-curriculum-drawer"
-                    className="inline-flex items-center justify-center gap-1.5 h-7 px-2.5 rounded-lg font-sans text-[11px] font-semibold leading-none whitespace-nowrap bg-[var(--color-cream)] border border-[var(--color-sand-strong)] text-[var(--color-ink)] hover:bg-[var(--color-marigold-soft)] hover:border-[var(--color-btn-border)] transition-colors shrink-0"
-                  >
-                    <BookOpen className="w-3 h-3 text-[var(--color-tangerine)] shrink-0" aria-hidden="true" />
-                    <span>{t(UI_TEXT.sidebar.curriculum)}</span>
-                  </button>
-                  <span className="truncate hidden sm:inline">
-                    <span className="font-semibold text-[var(--color-plum-deep)]">
-                      {t(SECTION_LABELS[activeModule.sectionId])}
-                    </span>{' '}
-                    · {activeModule.index} / {t(UI_TEXT.learn.lessonOf)}{' '}
-                    {Math.max(1, activeModule.lessonIds.indexOf(activeLesson.id) + 1)}{' '}
-                    {t(UI_TEXT.learn.of)} {activeModule.lessonIds.length}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="tabular-nums hidden md:inline whitespace-nowrap">
-                    {activeLesson.durationMin} {t(UI_TEXT.learn.min)} · {activeLesson.level}
-                    {activeLesson.examTag ? ` · ${activeLesson.examTag}` : ''}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCopyShareLink}
-                    aria-label="Copy shareable link to this lesson step"
-                    className={`inline-flex items-center justify-center gap-1 h-7 px-2 rounded-lg font-sans text-[11px] font-semibold leading-none whitespace-nowrap border transition-colors ${
-                      shareLinkCopied
-                        ? 'bg-[var(--color-confirm-soft)] border-[var(--color-confirm)] text-[var(--color-confirm)]'
-                        : 'bg-[var(--color-paper)] border-[var(--color-sand-strong)] text-[var(--color-ink-body)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]'
-                    }`}
-                  >
-                    {shareLinkCopied ? (
-                      <>
-                        <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
-                        <span>{t(UI_TEXT.learn.copied)}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Link2 className="w-3 h-3 shrink-0" aria-hidden="true" />
-                        <span>{t(UI_TEXT.learn.share)}</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <h1 className="text-xl sm:text-[26px] font-bold tracking-tight leading-[1.2] text-[var(--color-ink)]">
-                {getLessonTitle(activeLesson)}
-              </h1>
-              <p className="text-[13.5px] sm:text-[14px] leading-relaxed text-[var(--color-ink-body)] max-w-3xl">
-                {getLessonSubtitle(activeLesson)}
-              </p>
-            </header>
-
-            {/* Quiet Runtime / Distribution Switcher */}
-            {activeLesson.supportedPlatforms.length > 1 && (
-              <div className="flex flex-wrap items-center gap-2 shrink-0 pt-0.5">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--color-ink-muted)] whitespace-nowrap">
-                  {t(UI_TEXT.learn.inspectOn)}
-                </span>
-                <div
-                  role="tablist"
-                  aria-label="Select container engine or Kubernetes distribution"
-                  className="flex flex-wrap items-center gap-1"
-                >
-                  {activeLesson.supportedPlatforms.map((pid) => {
-                    const p = PLATFORM_MAP[pid];
-                    const active = effectivePlatform === pid;
-                    return (
-                      <button
-                        key={pid}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setSelectedPlatform(pid)}
-                        className={`h-7 px-2.5 rounded-lg text-[11.5px] font-semibold leading-none inline-flex items-center justify-center whitespace-nowrap transition-colors ${
-                          active
-                            ? 'bg-[var(--color-ink)] text-[var(--color-canvas)] font-bold'
-                            : 'text-[var(--color-ink-body)] hover:bg-[var(--color-cream)] hover:text-[var(--color-ink)]'
-                        }`}
-                      >
-                        {p.shortName}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Dominant Interactive Isometric Canvas */}
-            <Suspense fallback={<div className="card-paper rounded-2xl flex-1 min-h-[340px]" />}>
-              <IsometricStage
-                lessonId={activeLesson.id}
-                nodes={resolvedScene.nodes}
-                edges={currentStep.edges}
-                metrics={resolvedScene.metrics}
-                isPaused={isPaused || mobileMenuOpen || isSearchOpen}
-                isAutoPlaying={isAutoPlaying}
-                replayKey={replayKey}
-                onTogglePause={() => {
-                  setIsAutoPlaying(false);
-                  setIsPaused((p) => !p);
-                }}
-                onToggleAutoPlay={handleToggleAutoPlay}
-                onReplay={handleReplay}
-                onPrevStep={handlePrevStep}
-                onNextStep={handleNextStep}
-                canPrevStep={clampedStepIndex > 0}
-                canNextStep={clampedStepIndex < activeLesson.steps.length - 1 || Boolean(nextLesson)}
-                stepCaption={`${getLessonTitle(activeLesson)} — ${t(UI_TEXT.learn.step)} ${clampedStepIndex + 1}/${activeLesson.steps.length}: ${currentStep.shortLabel}`}
-              />
-            </Suspense>
-
-            {/* Borderless Story Chapter Scrubber */}
-            <StepTimeline
-              steps={activeLesson.steps}
-              currentStepIndex={clampedStepIndex}
-              onSelectStep={(idx) => {
-                setIsAutoPlaying(false);
-                setStepIndex(idx);
+      <Switch>
+        {/* HOME / HERO */}
+        <Route path="/">
+          <Suspense fallback={<ViewChunkFallback />}>
+            <ExploreView
+              modules={COURSE_MODULES}
+              lessonMap={LESSON_MAP}
+              completedLessonIds={completedLessonIds}
+              activeLessonId={activeLesson.id}
+              onNavigate={navigate}
+              onOpenLesson={(id) => handleSelectLesson(id, 0)}
+              onSelectRoleFilter={(filter, lessonId) => {
+                setSidebarFilter(filter);
+                setSidebarOpen(true);
+                handleSelectLesson(lessonId, 0);
               }}
             />
-          </main>
+          </Suspense>
+        </Route>
 
-          {/* Right Zone: Original Warm Editorial Cards (All text openly visible, zero dropdowns) */}
-          <aside
-            aria-label="Lesson narrative and concepts"
-            className="px-4 sm:px-6 lg:pl-4 lg:pr-6 py-4 sm:py-5 border-t lg:border-t-0 lg:border-l border-[var(--color-sand)] bg-[var(--color-canvas)] xl:h-full xl:min-h-0 xl:overflow-y-auto stable-scroll"
-          >
+        {/* CURRICULUM ALIAS */}
+        <Route path="/curriculum">
+          <ViewChunkFallback />
+        </Route>
+
+        {/* 3-ZONE LEARN WORKBENCH (supports /learn/:lessonId/:step? and canonical /lesson/:lessonId/:step?) */}
+        <Route path={/^\/(?:learn|lesson)\/[^/]+(?:\/[^/]+)?\/?$/}>
+          <div className="flex-1 min-h-0 flex flex-col xl:flex-row xl:overflow-hidden">
+            {/* Collapsible Left Rail (Desktop) */}
+            {sidebarOpen && (
+              <aside className="hidden lg:flex w-[272px] shrink-0 border-r border-[var(--border-subtle)] bg-[var(--surface-card)] xl:h-[calc(100dvh-56px)] flex-col overflow-hidden">
+                <CourseSidebar
+                  modules={COURSE_MODULES}
+                  lessonMap={LESSON_MAP}
+                  activeLessonId={activeLesson.id}
+                  completedLessonIds={completedLessonIds}
+                  solvedChallengeCount={solvedChallengeCount}
+                  totalChallengeCount={LAB_CHALLENGES.length}
+                  activeFilter={sidebarFilter}
+                  onChangeFilter={setSidebarFilter}
+                  onSelectLesson={(id) => handleSelectLesson(id, 0)}
+                  onResetProgress={handleResetProgress}
+                />
+              </aside>
+            )}
+
+            {/* Center Dominant Visual Stage */}
+            <main className="flex-1 min-w-0 min-h-0 px-4 sm:px-5 lg:px-6 py-4 flex flex-col gap-3 xl:h-[calc(100dvh-56px)] xl:overflow-y-auto">
+              <header className="space-y-1.5 shrink-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-mono text-[var(--ink-muted)]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setSidebarOpen((v) => !v)}
+                      aria-label={sidebarOpen ? 'Hide curriculum sidebar' : 'Show curriculum sidebar'}
+                      title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+                      className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-body)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
+                    >
+                      {sidebarOpen ? <PanelLeftClose className="w-3.5 h-3.5" /> : <PanelLeftOpen className="w-3.5 h-3.5" />}
+                    </button>
+                    <span className="truncate">
+                      <span className="font-bold text-[var(--accent-coral)]">MOD {activeModule.index}</span>{' '}
+                      · {activeModule.title}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="hidden sm:inline tabular-nums">
+                      {activeLesson.durationMin}m · {activeLesson.level}
+                      {activeLesson.examTag ? ` · ${activeLesson.examTag}` : ''}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyShareLink}
+                      className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border text-[11px] font-sans font-semibold transition-colors ${
+                        shareLinkCopied
+                          ? 'bg-[var(--semantic-confirm-soft)] border-[var(--semantic-confirm)] text-[var(--semantic-confirm)]'
+                          : 'bg-[var(--surface-card)] border-[var(--border-subtle)] text-[var(--ink-body)] hover:text-[var(--ink-primary)]'
+                      }`}
+                    >
+                      {shareLinkCopied ? <Check className="w-3 h-3" /> : <Link2 className="w-3 h-3" />}
+                      <span>{shareLinkCopied ? 'Copied' : 'Share'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <h1 className="text-xl sm:text-[24px] font-bold tracking-tight text-[var(--ink-primary)] leading-tight">
+                  {activeLesson.title}
+                </h1>
+                <p className="text-[13px] text-[var(--ink-body)] leading-relaxed max-w-3xl">
+                  {activeLesson.subtitle}
+                </p>
+
+                {/* Honest Runtime Switcher — ONLY visible when lesson declares platform-specific overrides */}
+                {showRuntimeSwitcher && activeLesson.supportedPlatforms.length > 1 && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                      Inspect Runtime:
+                    </span>
+                    <div className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-subtle)]">
+                      {activeLesson.supportedPlatforms.map((pid) => {
+                        const active = effectivePlatform === pid;
+                        return (
+                          <button
+                            key={pid}
+                            type="button"
+                            onClick={() => setSelectedPlatform(pid)}
+                            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                              active
+                                ? 'bg-[var(--ink-primary)] text-white'
+                                : 'text-[var(--ink-body)] hover:text-[var(--ink-primary)]'
+                            }`}
+                          >
+                            {PLATFORM_MAP[pid].shortName}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </header>
+
+              <Suspense fallback={<div className="studio-card rounded-2xl flex-1 min-h-[300px]" />}>
+                <IsometricStage
+                  lessonId={activeLesson.id}
+                  nodes={resolvedScene.nodes}
+                  edges={currentStep.edges}
+                  metrics={resolvedScene.metrics}
+                  isPaused={isPaused || mobileMenuOpen || isSearchOpen}
+                  isAutoPlaying={isAutoPlaying}
+                  replayKey={replayKey}
+                  onTogglePause={() => {
+                    setIsAutoPlaying(false);
+                    setIsPaused((p) => !p);
+                  }}
+                  onToggleAutoPlay={handleToggleAutoPlay}
+                  onReplay={handleReplay}
+                  onPrevStep={handlePrevStep}
+                  onNextStep={handleNextStep}
+                  canPrevStep={clampedStepIndex > 0}
+                  canNextStep={clampedStepIndex < activeLesson.steps.length - 1 || Boolean(nextLesson)}
+                  stepCaption={`${activeLesson.title} — Step ${clampedStepIndex + 1}/${activeLesson.steps.length}: ${currentStep.shortLabel}`}
+                />
+              </Suspense>
+
+              <StepTimeline
+                steps={activeLesson.steps}
+                currentStepIndex={clampedStepIndex}
+                onSelectStep={(idx) => {
+                  setIsAutoPlaying(false);
+                  setLocation(`/learn/${activeLesson.id}/${idx + 1}`);
+                }}
+              />
+            </main>
+
+            {/* Right Technical Inspector */}
             <StepInspector
               lesson={activeLesson}
               step={currentStep}
               stepIndex={clampedStepIndex}
               runtimeNote={resolvedScene.runtimeNote ?? undefined}
               activePlatform={activePlatformProfile}
+              showRuntimeNote={showRuntimeSwitcher}
               completedObjectives={completedObjectives}
               hasNextLesson={Boolean(nextLesson)}
               isAutoPlaying={isAutoPlaying}
               onToggleAutoPlay={handleToggleAutoPlay}
               linkedYamlTemplateId={LESSON_TO_YAML_TEMPLATE[activeLesson.id] ?? null}
-              onOpenYamlLab={(tpl) => {
-                setPendingYamlTemplate(tpl);
-                setLabMode('yaml-trace');
-                setActiveView('lab');
-              }}
+              onOpenYamlLab={(tpl) => navigate(`/labs/yaml/${tpl}`)}
               onPrevStep={handlePrevStep}
               onNextStep={handleNextStep}
             />
-          </aside>
-        </div>
-      )}
+          </div>
+        </Route>
 
-      {activeView === 'compare' && (
-        <div className="view-soft-reveal">
+        {/* LABS & INCIDENTS — explicit routes ordered most-specific first before fallback */}
+        <Route path="/labs/yaml/:templateId">
+          {(params) => (
+            <div className="flex-1 min-h-0 flex flex-col xl:overflow-hidden">
+              <Suspense fallback={<ViewChunkFallback />}>
+                <ClusterLabView
+                  initialPlatform={labPlatform}
+                  initialTemplateId={params.templateId as YamlTemplateId}
+                  initialChallengeId={null}
+                  mode="yaml-trace"
+                  onModeChange={handleLabModeChange}
+                  onSelectChallenge={(id) => navigate(`/labs/incidents/${id}`)}
+                  onSolvedCountChange={setSolvedChallengeCount}
+                />
+              </Suspense>
+            </div>
+          )}
+        </Route>
+
+        <Route path="/labs/incidents/:incidentId">
+          {(params) => (
+            <div>
+              <Suspense fallback={<ViewChunkFallback />}>
+                <ClusterLabView
+                  initialPlatform={labPlatform}
+                  initialTemplateId={null}
+                  initialChallengeId={params.incidentId}
+                  mode="challenges"
+                  onModeChange={handleLabModeChange}
+                  onSelectChallenge={(id) => navigate(`/labs/incidents/${id}`)}
+                  onSolvedCountChange={setSolvedChallengeCount}
+                />
+              </Suspense>
+            </div>
+          )}
+        </Route>
+
+        <Route path="/incidents/:incidentId">
+          {(params) => (
+            <div>
+              <Suspense fallback={<ViewChunkFallback />}>
+                <ClusterLabView
+                  initialPlatform={labPlatform}
+                  initialTemplateId={null}
+                  initialChallengeId={params.incidentId}
+                  mode="challenges"
+                  onModeChange={handleLabModeChange}
+                  onSelectChallenge={(id) => navigate(`/labs/incidents/${id}`)}
+                  onSolvedCountChange={setSolvedChallengeCount}
+                />
+              </Suspense>
+            </div>
+          )}
+        </Route>
+
+        <Route path="/labs/:tab">
+          <div className={labMode === 'yaml-trace' ? 'flex-1 min-h-0 flex flex-col xl:overflow-hidden' : ''}>
+            <Suspense fallback={<ViewChunkFallback />}>
+              <ClusterLabView
+                initialPlatform={labPlatform}
+                initialTemplateId={null}
+                initialChallengeId={activeIncidentId}
+                mode={labMode}
+                onModeChange={handleLabModeChange}
+                onSelectChallenge={(id) => navigate(`/labs/incidents/${id}`)}
+                onSolvedCountChange={setSolvedChallengeCount}
+              />
+            </Suspense>
+          </div>
+        </Route>
+
+        <Route path="/labs">
+          <div className={labMode === 'yaml-trace' ? 'flex-1 min-h-0 flex flex-col xl:overflow-hidden' : ''}>
+            <Suspense fallback={<ViewChunkFallback />}>
+              <ClusterLabView
+                initialPlatform={labPlatform}
+                initialTemplateId={null}
+                initialChallengeId={null}
+                mode={labMode}
+                onModeChange={handleLabModeChange}
+                onSelectChallenge={(id) => navigate(`/labs/incidents/${id}`)}
+                onSolvedCountChange={setSolvedChallengeCount}
+              />
+            </Suspense>
+          </div>
+        </Route>
+
+        {/* COMPARE */}
+        <Route path="/compare/:pair?">
           <Suspense fallback={<ViewChunkFallback />}>
             <PlatformCompareView
-              initialLeft={compareTarget}
-              initialRight={
-                compareTarget === 'docker'
-                  ? 'podman'
-                  : compareTarget === 'k8s'
-                  ? 'k3s'
-                  : compareTarget === 'eks'
-                  ? 'aks'
-                  : 'k8s'
-              }
+              initialLeft={comparePair.left}
+              initialRight={comparePair.right}
+              onPairChange={(left, right) => navigate(`/compare/${left}-vs-${right}`)}
               onLaunchInLab={(pid) => {
                 setLabPlatform(pid);
-                setLabMode('cluster');
-                setActiveView('lab');
+                navigate('/labs/cluster');
               }}
             />
           </Suspense>
-        </div>
-      )}
+        </Route>
 
-      {activeView === 'lab' && (
-        <div
-          className={`view-soft-reveal ${
-            labMode === 'yaml-trace' ? 'flex-1 min-h-0 flex flex-col xl:overflow-hidden' : ''
-          }`}
-        >
+        {/* INTERACTIVE RUNBOOKS */}
+        <Route path="/runbooks/:category?">
           <Suspense fallback={<ViewChunkFallback />}>
-            <ClusterLabView
-              initialPlatform={labPlatform}
-              initialTemplateId={pendingYamlTemplate}
-              mode={labMode}
-              onModeChange={setLabMode}
+            <CheatsheetsView initialSymptomId={isRunbooksCat ? runbooksCatParams?.category ?? null : null} />
+          </Suspense>
+        </Route>
+
+        {/* FALLBACK */}
+        <Route>
+          <Suspense fallback={<ViewChunkFallback />}>
+            <ExploreView
+              modules={COURSE_MODULES}
+              lessonMap={LESSON_MAP}
+              completedLessonIds={completedLessonIds}
+              activeLessonId={activeLesson.id}
+              onNavigate={navigate}
+              onOpenLesson={(id) => handleSelectLesson(id, 0)}
+              onSelectRoleFilter={(filter, lessonId) => {
+                setSidebarFilter(filter);
+                setSidebarOpen(true);
+                handleSelectLesson(lessonId, 0);
+              }}
             />
           </Suspense>
-        </div>
-      )}
+        </Route>
+      </Switch>
 
-      {activeView === 'cheatsheets' && (
-        <div className="view-soft-reveal">
-          <Suspense fallback={<ViewChunkFallback />}>
-            <CheatsheetsView />
-          </Suspense>
-        </div>
-      )}
-
-      {isSearchOpen && (
-        <SearchModal
-          isOpen={isSearchOpen}
-          onClose={() => setIsSearchOpen(false)}
-          onSelectHit={handleSearchHit}
-        />
-      )}
+      <SearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        lessons={ALL_LESSONS}
+        platforms={PLATFORMS}
+        cheatsheets={CHEATSHEET_GROUPS}
+        challenges={LAB_CHALLENGES}
+        onSelectHit={handleSearchHit}
+      />
     </div>
   );
 }

@@ -17,6 +17,9 @@ export interface LinearStepDelta {
   codeSnippet?: string;
   keyIdea?: string;
   whatChanged?: string[];
+  underTheHood?: string;
+  productionGotcha?: string;
+  verifyCommand?: string;
   metrics: StageMetric[];
   /** New nodes introduced in this step (previous nodes stay anchored in place!) */
   addNodes?: SceneNode[];
@@ -97,6 +100,9 @@ export function buildLinearSteps(deltas: LinearStepDelta[]): LessonStep[] {
       codeSnippet: delta.codeSnippet,
       keyIdea: delta.keyIdea,
       whatChanged: delta.whatChanged,
+      underTheHood: delta.underTheHood,
+      productionGotcha: delta.productionGotcha,
+      verifyCommand: delta.verifyCommand,
       metrics: delta.metrics,
       nodes: activeNodes.map((n) => ({ ...n })),
       edges: activeEdges.map((e) => ({ ...e })),

@@ -1,11 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronDown,
-  FileCode2,
-  Terminal,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, FileCode2, Terminal } from 'lucide-react';
 import type { LessonStep } from '../types/course';
 import {
   K8S_COMMANDS,
@@ -20,16 +14,12 @@ import {
   type YamlTemplateId,
 } from '../logic/yamlCommandSimulator';
 import { buildCommandDiffPreview } from '../logic/yamlDiff';
-import { useLanguage } from '../i18n/LanguageContext';
-import { UI_TEXT } from '../i18n/translations';
 import { IsometricStage } from './IsometricStage';
 import { StepTimeline } from './StepTimeline';
 import { YamlExecutionEditor } from './YamlExecutionEditor';
 
 interface YamlCommandLabProps {
-  /** Optional Kubernetes YAML manifest preselected when jumping from a K8s lesson */
   initialTemplateId?: YamlTemplateId | null;
-  /** Optional inline lab-mode switcher rendered quietly in the studio bar */
   modeSwitcher?: ReactNode;
 }
 
@@ -43,28 +33,50 @@ const COMMAND_PILL_LABEL: Record<K8sCommandId, string> = {
   replace: 'replace',
 };
 
-/**
- * Original 2-pane Kubernetes YAML Studio inside Live Labs.
- * Left pane: dominant isometric execution canvas + calm story strip + scrubber.
- * Right pane: adaptive warm-paper editable YAML surface with line-by-line spotlight.
- * Zero sidebars, zero card soup, zero non-Kubernetes shell scripts.
- */
-export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlCommandLabProps) {
-  const { t, localizeProse } = useLanguage();
-  const [templateId, setTemplateId] = useState<YamlTemplateId>(
-    initialTemplateId ?? 'deployment'
-  );
-  const [commandId, setCommandId] = useState<K8sCommandId>(
-    initialTemplateId
-      ? YAML_TEMPLATE_MAP[initialTemplateId].recommendedCommand
-      : 'apply'
-  );
+/** Maps a hovered YAML line back to a likely stage node id for bi-directional highlighting */
+function matchLineToNodeId(lineText: string | null, nodes: LessonStep['nodes']): string | null {
+  if (!lineText) return null;
+  const lower = lineText.toLowerCase();
+  if (/kind:\s*service|clusterip|nodeport|targetport/.test(lower)) {
+    return nodes.find((n) => /svc|service|proxy/i.test(n.id + n.label))?.id ?? null;
+  }
+  if (/kind:\s*ingress|httproute|host:|path:/.test(lower)) {
+    return nodes.find((n) => /ing|ingress|route|gateway/i.test(n.id + n.label))?.id ?? null;
+  }
+  if (/apiversion:|kind:\s*deployment|metadata:|replicas:/.test(lower)) {
+    return nodes.find((n) => /api|ctrl|deploy|rs/i.test(n.id + n.label))?.id ?? null;
+  }
+  if (/etcd|stateful|persistentvolume|pvc|claim/.test(lower)) {
+    return nodes.find((n) => /etcd|pvc|vol|storage/i.test(n.id + n.label))?.id ?? null;
+  }
+  if (/containers:|image:|readinessprobe:|livenessprobe:|resources:|securitycontext:/.test(lower)) {
+    return nodes.find((n) => n.shape === 'pod' || /pod|worker|node/i.test(n.id + n.label))?.id ?? null;
+  }
+  return null;
+}
 
+/** Maps a hovered stage node id to a regex highlighting matching YAML lines */
+function nodeIdToYamlPattern(nodeId: string | null): RegExp | null {
+  if (!nodeId) return null;
+  const lower = nodeId.toLowerCase();
+  if (lower.includes('api')) return /(apiVersion:|kind:|metadata:|name:)/i;
+  if (lower.includes('etcd')) return /(kind:|metadata:|resourceVersion|storage|volume)/i;
+  if (lower.includes('ctrl') || lower.includes('deploy') || lower.includes('rs')) return /(replicas:|selector:|strategy:)/i;
+  if (lower.includes('svc') || lower.includes('service') || lower.includes('proxy')) return /(kind:\s*Service|ports:|targetPort:|selector:)/i;
+  if (lower.includes('ing') || lower.includes('gateway')) return /(kind:\s*(Ingress|HTTPRoute)|host:|path:)/i;
+  if (lower.includes('pod') || lower.includes('worker') || lower.includes('node')) {
+    return /(containers:|image:|ports:|readinessProbe:|resources:|securityContext:)/i;
+  }
+  return null;
+}
+
+export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlCommandLabProps) {
+  const [templateId, setTemplateId] = useState<YamlTemplateId>(initialTemplateId ?? 'deployment');
+  const [commandId, setCommandId] = useState<K8sCommandId>(
+    initialTemplateId ? YAML_TEMPLATE_MAP[initialTemplateId].recommendedCommand : 'apply'
+  );
   const [yamlByTemplate, setYamlByTemplate] = useState<Record<YamlTemplateId, string>>(() =>
-    Object.fromEntries(YAML_TEMPLATES.map((tpl) => [tpl.id, tpl.defaultYaml])) as Record<
-      YamlTemplateId,
-      string
-    >
+    Object.fromEntries(YAML_TEMPLATES.map((tpl) => [tpl.id, tpl.defaultYaml])) as Record<YamlTemplateId, string>
   );
 
   const [stepIndex, setStepIndex] = useState(0);
@@ -72,7 +84,10 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
   const [isPaused, setIsPaused] = useState(false);
   const [replayKey, setReplayKey] = useState(1);
 
-  // Sync when arriving from a Kubernetes Visual Lesson bridge
+  // Bi-directional hover state
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [hoveredLineText, setHoveredLineText] = useState<string | null>(null);
+
   useEffect(() => {
     if (!initialTemplateId) return;
     const tpl = YAML_TEMPLATE_MAP[initialTemplateId];
@@ -98,6 +113,15 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
   const currentStep = plan.steps[clampedStep];
   const nextStep = clampedStep < plan.steps.length - 1 ? plan.steps[clampedStep + 1] : null;
   const isEdited = rawYaml.trim() !== activeTemplate.defaultYaml.trim();
+
+  const highlightedStageNodeId = useMemo(
+    () => matchLineToNodeId(hoveredLineText, currentStep.nodes),
+    [hoveredLineText, currentStep.nodes]
+  );
+  const externalYamlPattern = useMemo(
+    () => nodeIdToYamlPattern(hoveredNodeId),
+    [hoveredNodeId]
+  );
 
   const { events, whatChanged } = useMemo(
     () => buildYamlMonitorAndState(plan, clampedStep),
@@ -125,7 +149,6 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
     [plan.steps]
   );
 
-  // Synchronized playback across IsometricStage and YAML line spotlight
   useEffect(() => {
     if (!isAutoPlaying || isPaused) return;
     if (clampedStep >= plan.steps.length - 1) {
@@ -138,11 +161,12 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
     return () => window.clearTimeout(timer);
   }, [isAutoPlaying, isPaused, clampedStep, plan.steps.length]);
 
-  // Keyboard shortcuts (ignored when editing YAML inside textarea or selects)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const hasMod = e.metaKey || e.ctrlKey || e.altKey;
+      if (hasMod) return;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         setIsAutoPlaying(false);
@@ -156,7 +180,7 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
         setIsPaused(false);
         setStepIndex(0);
         setReplayKey((k) => k + 1);
-      } else if (e.key === ' ') {
+      } else if (e.key === ' ' && tag !== 'BUTTON' && tag !== 'A') {
         e.preventDefault();
         setIsAutoPlaying(false);
         setIsPaused((p) => !p);
@@ -189,34 +213,12 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
 
   const handleToggleRun = () => {
     setIsPaused(false);
-    if (!isAutoPlaying && clampedStep >= plan.steps.length - 1) {
-      setStepIndex(0);
-    }
+    if (!isAutoPlaying && clampedStep >= plan.steps.length - 1) setStepIndex(0);
     setIsAutoPlaying((prev) => !prev);
   };
 
-  const handleRunEditedYaml = () => {
-    setIsPaused(false);
-    setStepIndex(0);
-    setReplayKey((k) => k + 1);
-    setIsAutoPlaying(true);
-  };
-
-  const handleResetYaml = () => {
-    setIsAutoPlaying(false);
-    setIsPaused(false);
-    setYamlByTemplate((prev) => ({
-      ...prev,
-      [templateId]: YAML_TEMPLATE_MAP[templateId].defaultYaml,
-    }));
-    setStepIndex(0);
-    setReplayKey((k) => k + 1);
-  };
-
   const handleSelectLine = (lineNo: number) => {
-    const idx = plan.steps.findIndex(
-      (s) => lineNo >= s.highlightLines[0] && lineNo <= s.highlightLines[1]
-    );
+    const idx = plan.steps.findIndex((s) => lineNo >= s.highlightLines[0] && lineNo <= s.highlightLines[1]);
     if (idx >= 0) {
       setIsAutoPlaying(false);
       setStepIndex(idx);
@@ -245,13 +247,8 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
       'resourcequota',
     ].includes(manifestKindLower);
   const canScalePods = !isSingleNonWorkload && manifestKindLower !== 'pod' && manifestKindLower !== 'daemonset';
-  const canAddSidecar = !isSingleNonWorkload && !plan.manifest.containerNames.includes('metrics-sidecar') && rawYaml.includes('containers:');
-
-  const handleStartEditing = () => {
-    setIsAutoPlaying(false);
-    setIsPaused(false);
-    setStepIndex(liveStepIndex);
-  };
+  const canAddSidecar =
+    !isSingleNonWorkload && !plan.manifest.containerNames.includes('metrics-sidecar') && rawYaml.includes('containers:');
 
   const handleQuickAction = (action: YamlQuickAction) => {
     setIsAutoPlaying(false);
@@ -276,59 +273,36 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
     .filter(Boolean)
     .join(' · ');
 
-  const stepNum = String(clampedStep + 1).padStart(2, '0');
-  const totalNum = String(plan.steps.length).padStart(2, '0');
-
   return (
-    <div className="view-soft-reveal flex-1 min-h-0 max-w-[1560px] w-full mx-auto flex flex-col xl:overflow-hidden">
-      {/* Top Quiet Studio Deck — single calm bar on desktop, clean stacked rows on mobile */}
-      <header className="px-4 sm:px-6 lg:px-8 py-3 border-b border-[var(--color-sand)] bg-[var(--color-canvas)] shrink-0 space-y-2.5">
+    <div className="view-soft-reveal flex-1 min-h-0 max-w-[1600px] w-full mx-auto flex flex-col xl:overflow-hidden">
+      <header className="px-4 sm:px-6 lg:px-8 py-3 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)] shrink-0 space-y-2.5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
-          {modeSwitcher && (
-            <div className="md:order-2 flex items-center justify-start md:justify-end overflow-x-auto no-scrollbar max-w-full shrink-0">
-              {modeSwitcher}
-            </div>
-          )}
+          {modeSwitcher && <div className="md:order-2 flex items-center overflow-x-auto shrink-0">{modeSwitcher}</div>}
 
-          {/* Manifest Picker (All 16 K8s/Helm Kinds grouped cleanly) + Command Strip */}
           <div className="md:order-1 flex flex-col sm:flex-row sm:items-center gap-2 min-w-0 flex-1">
             <label className="relative inline-flex items-center shrink-0 w-full sm:w-auto">
-              <FileCode2
-                className="w-3.5 h-3.5 text-[var(--color-plum-deep)] absolute left-2.5 pointer-events-none"
-                aria-hidden="true"
-              />
+              <FileCode2 className="w-3.5 h-3.5 text-[var(--accent-violet)] absolute left-2.5 pointer-events-none" />
               <select
                 aria-label="Select Kubernetes or Helm YAML manifest"
                 data-testid="yaml-kind-select"
                 value={templateId}
                 onChange={(e) => handleSelectTemplate(e.target.value as YamlTemplateId)}
-                className="h-9 w-full sm:w-auto pl-8 pr-8 rounded-xl border border-[var(--color-sand-strong)] bg-[var(--color-paper)] text-xs font-bold text-[var(--color-ink)] appearance-none cursor-pointer hover:border-[var(--color-ink)] focus:outline-2 focus:outline-[var(--color-plum)] transition-colors"
+                className="h-9 w-full sm:w-auto pl-8 pr-8 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] text-xs font-bold text-[var(--ink-primary)] appearance-none cursor-pointer"
               >
                 {YAML_TEMPLATE_GROUPS.map((group) => (
                   <optgroup key={group.id} label={group.label}>
-                    {group.templateIds.map((id) => {
-                      const tpl = YAML_TEMPLATE_MAP[id];
-                      return (
-                        <option key={id} value={id}>
-                          {tpl.label}
-                        </option>
-                      );
-                    })}
+                    {group.templateIds.map((id) => (
+                      <option key={id} value={id}>
+                        {YAML_TEMPLATE_MAP[id].label}
+                      </option>
+                    ))}
                   </optgroup>
                 ))}
               </select>
-              <ChevronDown
-                className="w-3.5 h-3.5 text-[var(--color-ink-muted)] absolute right-2.5 pointer-events-none"
-                aria-hidden="true"
-              />
+              <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute right-2.5 pointer-events-none" />
             </label>
 
-            {/* Quiet Horizontal Command Strip */}
-            <div
-              role="group"
-              aria-label="Choose kubectl or helm command"
-              className="flex items-center gap-1 overflow-x-auto no-scrollbar w-full sm:w-auto sm:flex-1 min-w-0 py-0.5"
-            >
+            <div className="flex items-center gap-1 overflow-x-auto w-full sm:w-auto sm:flex-1 min-w-0 py-0.5">
               {K8S_COMMANDS.map((cmd) => {
                 const active = commandId === cmd.id;
                 return (
@@ -340,8 +314,8 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
                     onClick={() => handleSelectCommand(cmd.id)}
                     className={`h-8 px-2.5 rounded-lg font-mono text-[11.5px] whitespace-nowrap shrink-0 transition-colors ${
                       active
-                        ? 'bg-[var(--color-ink)] text-[var(--color-canvas)] font-bold'
-                        : 'text-[var(--color-ink-body)] hover:bg-[var(--color-cream)] hover:text-[var(--color-ink)] font-medium'
+                        ? 'bg-[var(--ink-primary)] text-white font-bold'
+                        : 'text-[var(--ink-body)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]'
                     }`}
                   >
                     {COMMAND_PILL_LABEL[cmd.id]}
@@ -352,26 +326,20 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
           </div>
         </div>
 
-        {/* Quiet Single-Line CLI Context */}
-        <div className="flex items-center justify-between gap-3 text-[11.5px] font-mono text-[var(--color-ink-muted)] min-w-0">
+        <div className="flex items-center justify-between gap-3 text-[11.5px] font-mono text-[var(--ink-muted)] min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <Terminal className="w-3.5 h-3.5 text-[var(--color-tangerine)] shrink-0" aria-hidden="true" />
-            <code
-              data-testid="yaml-cli-command"
-              className="font-semibold text-[var(--color-ink)] truncate"
-            >
+            <Terminal className="w-3.5 h-3.5 text-[var(--accent-coral)] shrink-0" />
+            <code data-testid="yaml-cli-command" className="font-semibold text-[var(--ink-primary)] truncate">
               $ {plan.cliCommand}
             </code>
           </div>
           <span className="hidden md:inline truncate shrink-0">
-            {activeCommandMeta.summary}
+            Hover YAML lines or diagram nodes for live bi-directional sync
           </span>
         </div>
       </header>
 
-      {/* Spacious 2-Pane Hero Split — No 3-Column Clone, No Card Soup */}
       <main className="flex-1 min-h-0 px-4 sm:px-6 lg:px-8 py-4 grid grid-cols-1 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] gap-5 lg:gap-6 xl:overflow-hidden">
-        {/* Left Pane: Dominant Visual Stage + Quiet Story Strip + Scrubber */}
         <div className="flex flex-col gap-3 min-w-0 min-h-0 xl:h-full">
           <div className="flex-1 min-h-[280px] xl:min-h-[240px] flex flex-col">
             <IsometricStage
@@ -382,6 +350,8 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
               isPaused={isPaused}
               isAutoPlaying={isAutoPlaying}
               replayKey={replayKey}
+              highlightedNodeId={highlightedStageNodeId}
+              onHoverNode={setHoveredNodeId}
               onTogglePause={() => {
                 setIsAutoPlaying(false);
                 setIsPaused((p) => !p);
@@ -403,33 +373,28 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
               }}
               canPrevStep={clampedStep > 0}
               canNextStep={clampedStep < plan.steps.length - 1}
-              stepCaption={`${plan.cliCommand} — ${t(UI_TEXT.learn.step)} ${clampedStep + 1}/${plan.steps.length}: ${currentStep.title}`}
+              stepCaption={`${plan.cliCommand} — Step ${clampedStep + 1}/${plan.steps.length}: ${currentStep.title}`}
             />
           </div>
 
-          {/* Quiet Borderless Story Strip */}
-          <section
-            aria-label="Current background step explanation"
-            className="pt-1 pb-0.5 space-y-2.5 shrink-0"
-          >
+          <section className="pt-1 space-y-2 shrink-0">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div className="space-y-1 min-w-0 flex-1">
-                <div className="flex items-center gap-2 text-[11px] font-mono tabular-nums text-[var(--color-ink-muted)]">
-                  <span className="font-bold text-[var(--color-tangerine)]">
-                    {stepNum} / {totalNum}
+                <div className="flex items-center gap-2 text-[11px] font-mono tabular-nums text-[var(--ink-muted)]">
+                  <span className="font-bold text-[var(--accent-coral)]">
+                    {String(clampedStep + 1).padStart(2, '0')} / {String(plan.steps.length).padStart(2, '0')}
                   </span>
-                  <span aria-hidden="true">·</span>
+                  <span>·</span>
                   <span className="uppercase tracking-wider">{activeCommandMeta.shortLabel}</span>
                 </div>
-                <h2 className="text-[17px] sm:text-[18px] font-bold tracking-tight text-[var(--color-ink)] leading-snug">
-                  {localizeProse(currentStep.title)}
+                <h2 className="text-[17px] font-bold tracking-tight text-[var(--ink-primary)] leading-snug">
+                  {currentStep.title}
                 </h2>
-                <p className="text-[13.5px] leading-relaxed text-[var(--color-ink-body)] max-w-3xl">
-                  {localizeProse(currentStep.backgroundSummary)}
+                <p className="text-[13px] leading-relaxed text-[var(--ink-body)] max-w-3xl">
+                  {currentStep.backgroundSummary}
                 </p>
               </div>
-
-              <div className="flex items-center gap-2 shrink-0 sm:pt-4">
+              <div className="flex items-center gap-2 shrink-0 sm:pt-3">
                 <button
                   type="button"
                   onClick={() => {
@@ -437,10 +402,10 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
                     setStepIndex((s) => Math.max(0, s - 1));
                   }}
                   disabled={clampedStep === 0}
-                  className="tactile-btn inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-[var(--color-paper)] text-xs font-bold text-[var(--color-ink)] whitespace-nowrap disabled:opacity-40"
+                  className="studio-btn inline-flex items-center gap-1 h-9 px-3 rounded-lg text-xs font-semibold disabled:opacity-40"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{t(UI_TEXT.learn.back)}</span>
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back</span>
                 </button>
                 <button
                   type="button"
@@ -449,30 +414,24 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
                     setStepIndex((s) => Math.min(plan.steps.length - 1, s + 1));
                   }}
                   disabled={!nextStep}
-                  className="tactile-btn inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl bg-[var(--color-marigold)] text-xs font-bold text-[#1f120a] whitespace-nowrap disabled:opacity-45"
+                  className="studio-btn-primary inline-flex items-center gap-1 h-9 px-3.5 rounded-lg text-xs font-semibold disabled:opacity-45"
                 >
-                  <span>{nextStep ? t(UI_TEXT.learn.next) : 'Done'}</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{nextStep ? 'Next' : 'Done'}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
-            {/* Always-Visible "What Changed" Delta Summary */}
             {whatChanged.length > 0 && (
-              <div className="border-t border-[var(--color-sand)] pt-2 space-y-1">
-                <div className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--color-plum-deep)]">
-                  {t(UI_TEXT.learn.whatChanged)}
+              <div className="border-t border-[var(--border-subtle)] pt-2 space-y-1">
+                <div className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--accent-violet-deep)]">
+                  What Changed
                 </div>
-                <ul className="space-y-0.5 text-[12.5px] text-[var(--color-ink-body)]">
+                <ul className="space-y-0.5 text-[12px] text-[var(--ink-body)]">
                   {whatChanged.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span
-                        className="font-mono font-bold text-[var(--color-tangerine)] shrink-0"
-                        aria-hidden="true"
-                      >
-                        +
-                      </span>
-                      <span>{localizeProse(item)}</span>
+                      <span className="font-mono font-bold text-[var(--accent-coral)] shrink-0">+</span>
+                      <span>{item}</span>
                     </li>
                   ))}
                 </ul>
@@ -480,7 +439,6 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
             )}
           </section>
 
-          {/* Airy Story Chapter Scrubber */}
           <StepTimeline
             steps={timelineSteps}
             currentStepIndex={clampedStep}
@@ -491,7 +449,6 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
           />
         </div>
 
-        {/* Right Pane: Full-Height Adaptive Warm-Paper Editable YAML Studio */}
         <div className="min-w-0 min-h-0 xl:h-full">
           <YamlExecutionEditor
             fileName={activeTemplate.fileName}
@@ -501,8 +458,8 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
             rawYaml={rawYaml}
             diffResult={diffResult}
             activeRange={currentStep.highlightLines}
-            activeLineNote={localizeProse(currentStep.lineNote)}
-            logEntries={events.map((ev) => ({ ...ev, message: localizeProse(ev.message) }))}
+            activeLineNote={currentStep.lineNote}
+            logEntries={events}
             isRunning={isAutoPlaying}
             isEdited={isEdited}
             parseWarning={plan.manifest.parseWarnings[0] ?? null}
@@ -513,15 +470,35 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
             canAddPvc={!plan.manifest.hasPvcDoc}
             canAddConfigMap={!plan.manifest.hasConfigMapDoc}
             canAddHpa={!plan.manifest.hasHpaDoc}
+            onHoverLineText={setHoveredLineText}
+            externalMatchPattern={externalYamlPattern}
             onChangeYaml={(nextText) => {
               setIsAutoPlaying(false);
               setYamlByTemplate((prev) => ({ ...prev, [templateId]: nextText }));
             }}
-            onStartEditing={handleStartEditing}
+            onStartEditing={() => {
+              setIsAutoPlaying(false);
+              setIsPaused(false);
+              setStepIndex(liveStepIndex);
+            }}
             onQuickAction={handleQuickAction}
-            onRunEditedYaml={handleRunEditedYaml}
+            onRunEditedYaml={() => {
+              setIsPaused(false);
+              setStepIndex(0);
+              setReplayKey((k) => k + 1);
+              setIsAutoPlaying(true);
+            }}
             onToggleRun={handleToggleRun}
-            onResetYaml={handleResetYaml}
+            onResetYaml={() => {
+              setIsAutoPlaying(false);
+              setIsPaused(false);
+              setYamlByTemplate((prev) => ({
+                ...prev,
+                [templateId]: YAML_TEMPLATE_MAP[templateId].defaultYaml,
+              }));
+              setStepIndex(0);
+              setReplayKey((k) => k + 1);
+            }}
             onSelectLine={handleSelectLine}
           />
         </div>

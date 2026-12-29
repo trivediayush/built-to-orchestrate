@@ -8,6 +8,8 @@ import { LESSONS_MOD_07_08 } from './lessonsMod07_08';
 import { LESSONS_MOD_09_10 } from './lessonsMod09_10';
 import { LESSONS_PROD_SRE } from './lessonsProdSre';
 import { LESSONS_PROD_COMPLETE } from './lessonsProdComplete';
+import { LESSONS_PLATFORM_V2 } from './lessonsPlatform';
+import { applyFlagshipDepth } from './lessonDepth';
 
 export const COURSE_MODULES: CourseModule[] = [
   // =========================================================================
@@ -31,7 +33,7 @@ export const COURSE_MODULES: CourseModule[] = [
   },
 
   // =========================================================================
-  // 2. NETWORKING — Linux Networking, DNS/BGP & Load Balancing (Beginner → Advanced)
+  // 2. NETWORKING — Linux Networking, DNS/BGP & Load Balancing
   // =========================================================================
   {
     id: 'mod-linux-net',
@@ -66,7 +68,7 @@ export const COURSE_MODULES: CourseModule[] = [
   },
 
   // =========================================================================
-  // 3. KUBERNETES — Containers, Orchestration, Cloud & Prod SRE (Beginner → Advanced)
+  // 3. KUBERNETES — Containers, Orchestration, Cloud & Prod SRE
   // =========================================================================
   {
     id: 'mod-01-kernel',
@@ -171,7 +173,7 @@ export const COURSE_MODULES: CourseModule[] = [
   {
     id: 'mod-09-troubleshooting',
     index: '11',
-    title: 'Troubleshooting & Service Mesh',
+    title: 'Troubleshooting, eBPF & Service Mesh',
     sectionId: 'kubernetes',
     sectionLabel: 'Kubernetes',
     accent: 'orchid',
@@ -179,6 +181,7 @@ export const COURSE_MODULES: CourseModule[] = [
       'pod-probes-crashloop',
       'node-controlplane-troubleshooting',
       'cilium-ebpf-service-mesh',
+      'ebpf-internals-xdp-tc',
     ],
   },
   {
@@ -210,7 +213,7 @@ export const COURSE_MODULES: CourseModule[] = [
   },
 
   // =========================================================================
-  // 4. SECURITY — Cluster Hardening, Supply Chain, Zero-Trust & Forensics (Intermediate → Advanced)
+  // 4. SECURITY & PLATFORM ENGINEERING
   // =========================================================================
   {
     id: 'mod-08-security-cks',
@@ -230,9 +233,23 @@ export const COURSE_MODULES: CourseModule[] = [
       'incident-response-forensics-k8s',
     ],
   },
+  {
+    id: 'mod-15-platform',
+    index: '15',
+    title: 'Platform Engineering, Delivery & AI/GPU',
+    sectionId: 'security',
+    sectionLabel: 'Security',
+    accent: 'orchid',
+    lessonIds: [
+      'crds-operators-reconcile',
+      'progressive-delivery-canary-rollbacks',
+      'zero-downtime-upgrades-drain-pdb',
+      'gpu-scheduling-dra-ai-workloads',
+    ],
+  },
 ];
 
-const RAW_LESSONS: Lesson[] = [
+const RAW_LESSONS: Lesson[] = applyFlagshipDepth([
   ...LESSONS_LINUX,
   ...LESSONS_LOAD_BALANCING,
   ...LESSONS_MOD_01_02,
@@ -242,7 +259,8 @@ const RAW_LESSONS: Lesson[] = [
   ...LESSONS_MOD_09_10,
   ...LESSONS_PROD_SRE,
   ...LESSONS_PROD_COMPLETE,
-];
+  ...LESSONS_PLATFORM_V2,
+]);
 
 export const LESSON_MAP: Record<string, Lesson> = RAW_LESSONS.reduce(
   (acc, lesson) => {
@@ -252,7 +270,7 @@ export const LESSON_MAP: Record<string, Lesson> = RAW_LESSONS.reduce(
   {} as Record<string, Lesson>
 );
 
-// Strictly linear Beginner → Advanced sequence across Linux → Networking → Kubernetes → Security
+// Strictly linear Beginner → Advanced sequence across all 15 modules / 70 lessons
 export const ALL_LESSONS: Lesson[] = COURSE_MODULES.flatMap((mod) =>
   mod.lessonIds
     .map((id) => LESSON_MAP[id])

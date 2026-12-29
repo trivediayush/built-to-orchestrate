@@ -8,6 +8,7 @@ import type {
   SceneNode,
   StageMetric,
 } from '../types/course';
+import type { LabChallenge } from '../data/challenges';
 
 export interface ResolvedStepScene {
   nodes: SceneNode[];
@@ -17,13 +18,21 @@ export interface ResolvedStepScene {
 
 export interface SearchHit {
   id: string;
-  kind: 'lesson' | 'step' | 'platform' | 'command';
+  kind: 'lesson' | 'step' | 'platform' | 'command' | 'challenge' | 'runbook';
   title: string;
   subtitle: string;
   lessonId?: string;
   stepIndex?: number;
   platformId?: PlatformId;
   cheatsheetId?: string;
+  challengeId?: string;
+  symptomId?: string;
+}
+
+export interface RunbookSearchEntry {
+  id: string;
+  symptom: string;
+  summary: string;
 }
 
 /**
@@ -62,6 +71,16 @@ export function resolveStepForPlatform(
     metrics,
     runtimeNote,
   };
+}
+
+/**
+ * Returns true if any step in the lesson declares platform-specific runtimeOverrides.
+ * Used to keep the runtime switcher honest (only visible when switching actually changes something).
+ */
+export function lessonHasRuntimeOverrides(lesson: Lesson): boolean {
+  return lesson.steps.some(
+    (s) => s.runtimeOverrides && Object.keys(s.runtimeOverrides).length > 0
+  );
 }
 
 /**
@@ -127,6 +146,7 @@ export function getAdjacentLesson(
 
 /**
  * Parses URL hash routes like `#/namespaces-isolation/3` into a safe lessonId + 0-based stepIndex.
+ * Used for legacy hash redirect compatibility.
  */
 export function parseHashRoute(
   hash: string,
@@ -157,18 +177,38 @@ export function parseHashRoute(
 }
 
 /**
- * Searches across lessons, steps, platforms, and cheatsheets with simple deterministic ranking.
+ * Parses History API compare route segment like `docker-vs-podman` into valid platform IDs.
+ */
+export function parseCompareSlug(
+  slug: string | undefined,
+  validIds: ReadonlySet<string>
+): { left: PlatformId; right: PlatformId } {
+  if (!slug) {
+    return { left: 'docker', right: 'podman' };
+  }
+  const parts = slug.split('-vs-');
+  const leftRaw = parts[0] ?? '';
+  const rightRaw = parts[1] ?? '';
+  const left = (validIds.has(leftRaw) ? leftRaw : 'docker') as PlatformId;
+  const right = (validIds.has(rightRaw) ? rightRaw : left === 'docker' ? 'podman' : 'docker') as PlatformId;
+  return { left, right };
+}
+
+/**
+ * Searches across lessons, steps, incident challenges, runbook symptoms, platforms, and commands.
  */
 export function searchCurriculum(
   query: string,
   lessons: Lesson[],
   platforms: PlatformProfile[],
   cheatsheets: CheatsheetGroup[],
-  limit = 16
+  limit = 18,
+  challenges: LabChallenge[] = [],
+  runbooks: RunbookSearchEntry[] = []
 ): SearchHit[] {
   const q = query.trim().toLowerCase();
   if (!q) {
-    return lessons.slice(0, 6).map((l) => ({
+    const initial: SearchHit[] = lessons.slice(0, 5).map((l) => ({
       id: `lesson:${l.id}`,
       kind: 'lesson',
       title: l.title,
@@ -176,9 +216,51 @@ export function searchCurriculum(
       lessonId: l.id,
       stepIndex: 0,
     }));
+    if (challenges[0]) {
+      initial.push({
+        id: `challenge:${challenges[0].id}`,
+        kind: 'challenge',
+        title: `Incident: ${challenges[0].title}`,
+        subtitle: challenges[0].symptom,
+        challengeId: challenges[0].id,
+      });
+    }
+    return initial;
   }
 
   const scored: Array<{ score: number; hit: SearchHit }> = [];
+
+  for (const ch of challenges) {
+    const hay = `${ch.title} ${ch.symptom} ${ch.domain} ${ch.examTag} ${ch.description}`.toLowerCase();
+    if (hay.includes(q)) {
+      scored.push({
+        score: ch.title.toLowerCase().includes(q) ? 96 : 74,
+        hit: {
+          id: `challenge:${ch.id}`,
+          kind: 'challenge',
+          title: ch.title,
+          subtitle: `${ch.domain} · ${ch.difficulty} · ${ch.symptom}`,
+          challengeId: ch.id,
+        },
+      });
+    }
+  }
+
+  for (const rb of runbooks) {
+    const hay = `${rb.symptom} ${rb.summary}`.toLowerCase();
+    if (hay.includes(q)) {
+      scored.push({
+        score: rb.symptom.toLowerCase().includes(q) ? 90 : 68,
+        hit: {
+          id: `runbook:${rb.id}`,
+          kind: 'runbook',
+          title: `Runbook: ${rb.symptom}`,
+          subtitle: rb.summary,
+          symptomId: rb.id,
+        },
+      });
+    }
+  }
 
   for (const p of platforms) {
     const hay = `${p.name} ${p.shortName} ${p.tagline} ${p.controlPlane} ${p.backingStore} ${p.networking}`.toLowerCase();
@@ -198,7 +280,7 @@ export function searchCurriculum(
   }
 
   for (const lesson of lessons) {
-    const lessonHay = `${lesson.title} ${lesson.subtitle} ${lesson.objectives.join(' ')}`.toLowerCase();
+    const lessonHay = `${lesson.title} ${lesson.subtitle} ${lesson.objectives.join(' ')} ${lesson.examTag ?? ''}`.toLowerCase();
     if (lessonHay.includes(q)) {
       const score = lesson.title.toLowerCase().includes(q) ? 95 : 65;
       scored.push({
@@ -215,7 +297,7 @@ export function searchCurriculum(
     }
 
     lesson.steps.forEach((step, idx) => {
-      const stepHay = `${step.title} ${step.shortLabel} ${step.paragraphs.join(' ')} ${step.codeSnippet ?? ''}`.toLowerCase();
+      const stepHay = `${step.title} ${step.shortLabel} ${step.paragraphs.join(' ')} ${step.codeSnippet ?? ''} ${step.underTheHood ?? ''} ${step.productionGotcha ?? ''}`.toLowerCase();
       if (stepHay.includes(q)) {
         const score = step.title.toLowerCase().includes(q) ? 80 : 50;
         scored.push({

@@ -32,6 +32,49 @@ export type NodeShape =
   | 'cloud'
   | 'storage';
 
+export type IsoPrimitive =
+  | 'iso-block'
+  | 'iso-cylinder'
+  | 'iso-zone'
+  | 'iso-globe'
+  | 'iso-device'
+  | 'iso-crowd';
+
+export type IsoBlockGlyph =
+  | 'pod'
+  | 'network'
+  | 'lb'
+  | 'api'
+  | 'shield'
+  | 'cpu'
+  | 'monitor'
+  | 'git'
+  | 'gpu'
+  | 'server';
+
+export interface ResolvedIsoVisual {
+  primitive: IsoPrimitive;
+  glyph?: IsoBlockGlyph;
+}
+
+export type IsoVisualArchetype =
+  | 'client-terminal'
+  | 'globe-dns'
+  | 'load-balancer'
+  | 'firewall-shield'
+  | 'cpu-kernel'
+  | 'server-rack'
+  | 'container-pod'
+  | 'database-raft'
+  | 'api-hub'
+  | 'observability-monitor'
+  | 'network-switch'
+  | 'namespace-zone'
+  | 'cloud-region'
+  | 'git-blueprint'
+  | 'gpu-accelerator'
+  | 'user-crowd';
+
 export interface SceneNode {
   id: string;
   label: string;
@@ -41,6 +84,8 @@ export interface SceneNode {
   /** Y coordinate in SVG viewBox (0..460) */
   y: number;
   shape: NodeShape;
+  /** Optional explicit 3D isometric visual archetype override */
+  visual?: IsoVisualArchetype;
   accent: NodeAccent;
   /** Optional callout tag rendered crisp above the node */
   callout?: string;
@@ -63,6 +108,8 @@ export interface SceneEdge {
   kind: 'control' | 'data' | 'confirm' | 'alert' | 'dashed';
   animated?: boolean;
   bidirectional?: boolean;
+  /** Optional sequential choreography hop order (1-based). Defaults to edge order. */
+  sequenceOrder?: number;
 }
 
 export interface StageMetric {
@@ -75,7 +122,7 @@ export interface RuntimeOverride {
   /** Replace or augment specific node labels/sublabels/callouts/status for a chosen platform */
   nodePatches?: Record<
     string,
-    Partial<Pick<SceneNode, 'label' | 'sublabel' | 'callout' | 'accent' | 'shape' | 'dimmed'>>
+    Partial<Pick<SceneNode, 'label' | 'sublabel' | 'callout' | 'accent' | 'shape' | 'visual' | 'dimmed'>>
   >;
   /** Extra metrics override */
   metricsOverride?: StageMetric[];
@@ -91,6 +138,12 @@ export interface LessonStep {
   paragraphs: string[];
   codeSnippet?: string;
   keyIdea?: string;
+  /** Exact kernel structures, /proc paths, syscalls, etcd/netfilter mechanics */
+  underTheHood?: string;
+  /** Real-world production outage pattern / why this breaks under load */
+  productionGotcha?: string;
+  /** Exact CLI diagnostic command to run on a real host/cluster */
+  verifyCommand?: string;
   whatChanged?: string[];
   metrics: StageMetric[];
   nodes: SceneNode[];
@@ -107,6 +160,13 @@ export type CurriculumSectionId =
   | 'kubernetes'
   | 'security';
 
+export interface LessonCheckQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
 export interface Lesson {
   id: string;
   moduleId: string;
@@ -122,7 +182,11 @@ export interface Lesson {
     | 'Core'
     | 'CKA'
     | 'CKS'
-    | 'CKA + CKS';
+    | 'CKA + CKS'
+    | 'Platform'
+    | 'Prod SRE';
+  interviewTag?: boolean;
+  checkQuestion?: LessonCheckQuestion;
   scope: PlatformScope;
   defaultPlatform: PlatformId;
   supportedPlatforms: PlatformId[];
@@ -221,6 +285,7 @@ export interface SimNode {
   role: 'control-plane' | 'worker' | 'host';
   zone: string;
   healthy: boolean;
+  cordoned?: boolean;
   cpuCapacity: number;
   memCapacityMi: number;
 }

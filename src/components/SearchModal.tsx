@@ -1,114 +1,162 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Layers, Search, Terminal, X } from 'lucide-react';
-import { ALL_LESSONS } from '../data/courseCatalog';
-import { PLATFORMS } from '../data/platforms';
-import { CHEATSHEET_GROUPS } from '../data/cheatsheets';
+import { BookOpen, Cpu, Flame, Layers, Search, ShieldAlert, Terminal, X } from 'lucide-react';
+import type { CheatsheetGroup, Lesson, PlatformProfile } from '../types/course';
+import type { LabChallenge } from '../data/challenges';
+import { DIAGNOSTIC_RUNBOOKS } from '../data/runbooks';
 import { searchCurriculum, type SearchHit } from '../logic/courseEngine';
-import { useLanguage } from '../i18n/LanguageContext';
-import { UI_TEXT } from '../i18n/translations';
 
 interface SearchModalProps {
   isOpen: boolean;
   onClose: () => void;
+  lessons: Lesson[];
+  platforms: PlatformProfile[];
+  cheatsheets: CheatsheetGroup[];
+  challenges: LabChallenge[];
   onSelectHit: (hit: SearchHit) => void;
 }
 
-export function SearchModal({ isOpen, onClose, onSelectHit }: SearchModalProps) {
-  const { t, localizeProse } = useLanguage();
+export function SearchModal({
+  isOpen,
+  onClose,
+  lessons,
+  platforms,
+  cheatsheets,
+  challenges,
+  onSelectHit,
+}: SearchModalProps) {
   const [query, setQuery] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
-  useEffect(() => {
-    if (isOpen) {
-      setQuery('');
-      window.setTimeout(() => inputRef.current?.focus(), 20);
-    }
-  }, [isOpen]);
+  const runbookEntries = useMemo(
+    () => DIAGNOSTIC_RUNBOOKS.map((r) => ({ id: r.id, symptom: r.symptom, summary: r.summary })),
+    []
+  );
+
+  const hits = useMemo(
+    () => searchCurriculum(query, lessons, platforms, cheatsheets, 18, challenges, runbookEntries),
+    [query, lessons, platforms, cheatsheets, challenges, runbookEntries]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    setQuery('');
+    setActiveIndex(0);
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 20);
+    const onGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current();
+      }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onGlobalKeyDown);
+    };
+  }, [isOpen]);
 
-  const hits = useMemo(
-    () => searchCurriculum(query, ALL_LESSONS, PLATFORMS, CHEATSHEET_GROUPS, 14),
-    [query]
-  );
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
 
   if (!isOpen) return null;
+
+  const renderIcon = (kind: SearchHit['kind']) => {
+    switch (kind) {
+      case 'challenge':
+        return <Flame className="w-4 h-4 text-[var(--accent-crimson)] shrink-0" />;
+      case 'runbook':
+        return <ShieldAlert className="w-4 h-4 text-[var(--accent-magenta)] shrink-0" />;
+      case 'platform':
+        return <Layers className="w-4 h-4 text-[var(--accent-violet)] shrink-0" />;
+      case 'command':
+        return <Terminal className="w-4 h-4 text-[var(--semantic-confirm)] shrink-0" />;
+      case 'step':
+        return <Cpu className="w-4 h-4 text-[var(--accent-coral)] shrink-0" />;
+      default:
+        return <BookOpen className="w-4 h-4 text-[var(--accent-coral)] shrink-0" />;
+    }
+  };
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Search Built to Orchestrate curriculum"
-      className="modal-backdrop-in fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-black/55"
+      aria-label="Command palette search"
+      className="fixed inset-0 z-50 bg-black/45 flex items-start justify-center pt-[10vh] px-4 modal-backdrop-in"
       onClick={onClose}
     >
       <div
-        className="modal-panel-in w-full max-w-xl card-paper rounded-2xl overflow-hidden shadow-2xl"
+        className="modal-panel-in w-full max-w-2xl rounded-2xl bg-[var(--surface-card)] border border-[var(--border-strong)] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--color-sand-strong)] bg-[var(--color-paper)]">
-          <Search className="w-4 h-4 text-[var(--color-tangerine)] shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--border-subtle)]">
+          <Search className="w-4 h-4 text-[var(--accent-coral)] shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t(UI_TEXT.search.placeholder)}
-            aria-label="Search lessons, steps, platforms, and commands"
-            className="flex-1 bg-transparent text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] focus:outline-none"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') onClose();
+              else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setActiveIndex((i) => Math.min(hits.length - 1, i + 1));
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setActiveIndex((i) => Math.max(0, i - 1));
+              } else if (e.key === 'Enter' && hits[activeIndex]) {
+                e.preventDefault();
+                onSelectHit(hits[activeIndex]);
+                onClose();
+              }
+            }}
+            placeholder="Search lessons, incident labs, runbook symptoms, platforms, kubectl…"
+            className="flex-1 bg-transparent text-[14px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="p-1.5 rounded-lg hover:bg-[var(--color-cream)] text-[var(--color-ink-muted)]"
+            className="p-1 rounded-md hover:bg-[var(--surface-subtle)] text-[var(--ink-muted)]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <ul className="max-h-[400px] overflow-y-auto stable-scroll p-2 space-y-1 bg-[var(--color-canvas)]">
+        <ul className="max-h-[58vh] overflow-y-auto p-2 space-y-0.5">
           {hits.length === 0 ? (
-            <li className="py-10 text-center text-sm text-[var(--color-ink-muted)]">
-              {t(UI_TEXT.search.empty)}
+            <li className="px-4 py-8 text-center text-[13px] text-[var(--ink-muted)]">
+              No matching lessons, incident labs, runbooks, or commands found.
             </li>
           ) : (
-            hits.map((hit) => (
+            hits.map((hit, idx) => (
               <li key={hit.id}>
                 <button
                   type="button"
+                  onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => {
                     onSelectHit(hit);
                     onClose();
                   }}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left hover:bg-[var(--color-marigold-soft)] transition-colors"
+                  className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-3 text-left transition-colors ${
+                    idx === activeIndex ? 'bg-[var(--surface-subtle)]' : ''
+                  }`}
                 >
-                  <span className="w-7 h-7 rounded-lg bg-[var(--color-paper)] border border-[var(--color-sand-strong)] flex items-center justify-center shrink-0 text-[var(--color-plum-deep)]">
-                    {hit.kind === 'platform' ? (
-                      <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-                    ) : hit.kind === 'command' ? (
-                      <Terminal className="w-3.5 h-3.5" aria-hidden="true" />
-                    ) : (
-                      <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                  </span>
+                  {renderIcon(hit.kind)}
                   <div className="min-w-0 flex-1">
-                    <div className={`text-sm font-semibold text-[var(--color-ink)] truncate ${hit.kind === 'command' ? 'font-mono text-[12.5px]' : ''}`}>
-                      {hit.kind === 'command' ? hit.title : localizeProse(hit.title)}
+                    <div className="text-[13px] font-semibold text-[var(--ink-primary)] truncate">
+                      {hit.title}
                     </div>
-                    <div className="text-xs text-[var(--color-ink-muted)] truncate">
-                      {localizeProse(hit.subtitle)}
+                    <div className="text-[11.5px] text-[var(--ink-muted)] truncate">
+                      {hit.subtitle}
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono font-bold uppercase text-[var(--color-ink-muted)] shrink-0">
-                    {t(UI_TEXT.search.kinds[hit.kind])}
+                  <span className="px-2 py-0.5 rounded bg-[var(--surface-card)] border border-[var(--border-subtle)] text-[10px] font-mono uppercase text-[var(--ink-muted)] shrink-0">
+                    {hit.kind}
                   </span>
                 </button>
               </li>
