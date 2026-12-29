@@ -205,7 +205,9 @@ function createNodesForPlatform(platform: PlatformId): SimNode[] {
 }
 
 function getSchedulableNodes(nodes: SimNode[]): SimNode[] {
-  const workers = nodes.filter((n) => (n.role === 'worker' || n.role === 'host') && n.healthy);
+  const workers = nodes.filter(
+    (n) => (n.role === 'worker' || n.role === 'host') && n.healthy && !n.cordoned
+  );
   return workers;
 }
 
@@ -665,3 +667,108 @@ export function getClusterSummary(state: ClusterSimState): {
 
   return { readyCount, alertCount, pendingCount, totalCpuMillicores, totalMemoryMi };
 }
+
+export function toggleNodeCordon(
+  state: ClusterSimState,
+  nodeId: string,
+  forceCordon?: boolean
+): ClusterSimState {
+  const target = state.nodes.find((n) => n.id === nodeId || n.name === nodeId);
+  if (!target || target.role === 'control-plane') return state;
+  const nextCordoned = forceCordon ?? !target.cordoned;
+  const tick = state.tickCount + 1;
+  const nodes = state.nodes.map((n) =>
+    n.id === target.id ? { ...n, cordoned: nextCordoned } : n
+  );
+  const events = pushEvent(
+    state.events,
+    tick,
+    'Normal',
+    nextCordoned ? 'NodeCordoned' : 'NodeUncordoned',
+    target.name,
+    nextCordoned
+      ? `Marked ${target.name} SchedulingDisabled (node.kubernetes.io/unschedulable).`
+      : `Marked ${target.name} Schedulable.`
+  );
+  return { ...state, tickCount: tick, nodes, events };
+}
+
+export function drainClusterNode(
+  state: ClusterSimState,
+  nodeId: string
+): { state: ClusterSimState; evictedCount: number; nodeName: string | null } {
+  const target = state.nodes.find((n) => n.id === nodeId || n.name === nodeId);
+  if (!target || target.role === 'control-plane') {
+    return { state, evictedCount: 0, nodeName: null };
+  }
+  const tick = state.tickCount + 1;
+  const nodes = state.nodes.map((n) =>
+    n.id === target.id ? { ...n, cordoned: true } : n
+  );
+  let evictedCount = 0;
+  const pods = state.pods.map((p) => {
+    if (p.nodeId === target.id && p.phase !== 'Terminating') {
+      evictedCount++;
+      return { ...p, nodeId: null, phase: 'Pending' as const, ready: false };
+    }
+    return p;
+  });
+  const events = pushEvent(
+    state.events,
+    tick,
+    'Normal',
+    'Evicted',
+    target.name,
+    `Cordoned and drained ${evictedCount} pod(s) from ${target.name} respecting PodDisruptionBudgets.`
+  );
+  return {
+    state: reconcileCluster({ ...state, tickCount: tick, nodes, pods, events }),
+    evictedCount,
+    nodeName: target.name,
+  };
+}
+
+export function deletePodByName(
+  state: ClusterSimState,
+  podNameOrId: string
+): { state: ClusterSimState; deletedName: string | null } {
+  const idx = state.pods.findIndex(
+    (p) => p.name === podNameOrId || p.id === podNameOrId
+  );
+  if (idx === -1) return { state, deletedName: null };
+  const target = state.pods[idx];
+  const tick = state.tickCount + 1;
+  const pods = state.pods.filter((_, i) => i !== idx);
+  const events = pushEvent(
+    state.events,
+    tick,
+    'Normal',
+    'Killing',
+    target.name,
+    `Deleted ${target.name}; ReplicaSet controller will reconcile desiredReplicas=${state.desiredReplicas}.`
+  );
+  return {
+    state: reconcileCluster({ ...state, tickCount: tick, pods, events }),
+    deletedName: target.name,
+  };
+}
+
+export function setClusterImageVersion(
+  state: ClusterSimState,
+  version: 'v1' | 'v2'
+): ClusterSimState {
+  if (state.targetVersion === version) {
+    return reconcileCluster(state);
+  }
+  const tick = state.tickCount + 1;
+  const events = pushEvent(
+    state.events,
+    tick,
+    'Normal',
+    'RollingUpdateStarted',
+    'deployment/api',
+    `Image updated to api:${version} (maxSurge=1, maxUnavailable=0).`
+  );
+  return reconcileCluster({ ...state, targetVersion: version, tickCount: tick, events });
+}
+

@@ -3,22 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#fdf6e9" />
+    <meta name="theme-color" content="#FAFAFB" />
     <meta name="application-name" content="Built to Orchestrate" />
     <meta name="author" content="Ayush Trivedi" />
+    <meta
+      name="google-site-verification"
+      content="UaHxCib-CzT1WuNhbsI2-AAVw6U1PUTEARNlgBiM7Uo"
+    />
     <meta
       name="robots"
       content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
     />
     <meta
       name="keywords"
-      content="Kubernetes visual guide, learn Kubernetes free, Linux internals, Docker vs Podman, containerd, CKA lab, CKS security, Kubernetes YAML simulator, kubectl cheatsheet, load balancing algorithms, DevOps interactive labs"
+      content="Kubernetes visual course, learn Kubernetes free, Linux internals, eBPF, Docker vs Podman, containerd, CKA lab, CKS security, kubectl terminal simulator, Kubernetes YAML studio, load balancing algorithms, DevOps SRE runbooks"
     />
 
-    <title>Built to Orchestrate — Visual Linux, Docker &amp; K8s Guide</title>
+    <title>Built to Orchestrate — Interactive Visual Linux, Networking &amp; Kubernetes Course</title>
     <meta
       name="description"
-      content="Master Linux, networking, Docker, and Kubernetes (CKA &amp; CKS) with 65 visual lessons, live cluster labs, YAML diffs, and English, Hindi &amp; Spanish support."
+      content="Learn Linux internals, networking, Docker, and Kubernetes visually with 70 interactive animated lessons, a live kubectl cluster terminal, load balancer simulator, and 15 CKA/CKS/SRE incident labs. Free &amp; open source by Ayush Trivedi."
     />
 
     <link rel="canonical" href="https://built-to-orchestrate.vercel.app/" />
@@ -42,16 +46,14 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Built to Orchestrate" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:locale:alternate" content="hi_IN" />
-    <meta property="og:locale:alternate" content="es_ES" />
     <meta property="og:url" content="https://built-to-orchestrate.vercel.app/" />
     <meta
       property="og:title"
-      content="Built to Orchestrate — Visual Linux, Docker &amp; K8s Guide"
+      content="Built to Orchestrate — Interactive Visual Linux, Networking &amp; Kubernetes Course"
     />
     <meta
       property="og:description"
-      content="Master Linux, networking, Docker, and Kubernetes (CKA &amp; CKS) with 65 visual lessons, live cluster labs, YAML diffs, and English, Hindi &amp; Spanish support."
+      content="Learn Linux internals, networking, Docker, and Kubernetes visually with 70 interactive animated lessons, a live kubectl cluster terminal, load balancer simulator, and 15 CKA/CKS/SRE incident labs. Free &amp; open source by Ayush Trivedi."
     />
     <meta
       property="og:image"
@@ -62,18 +64,18 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Built to Orchestrate — interactive visual guide to Linux, containers, and Kubernetes"
+      content="Built to Orchestrate — interactive visual engineering course for Linux, networking, containers, and Kubernetes"
     />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
-      content="Built to Orchestrate — Visual Linux, Docker &amp; K8s Guide"
+      content="Built to Orchestrate — Interactive Visual Linux, Networking &amp; Kubernetes Course"
     />
     <meta
       name="twitter:description"
-      content="Master Linux, networking, Docker, and Kubernetes (CKA &amp; CKS) with 65 visual lessons, live cluster labs, YAML diffs, and English, Hindi &amp; Spanish support."
+      content="Learn Linux internals, networking, Docker, and Kubernetes visually with 70 interactive animated lessons, a live kubectl cluster terminal, load balancer simulator, and 15 CKA/CKS/SRE incident labs. Free &amp; open source by Ayush Trivedi."
     />
     <meta
       name="twitter:image"
@@ -81,10 +83,10 @@
     />
     <meta
       name="twitter:image:alt"
-      content="Built to Orchestrate — interactive visual guide to Linux, containers, and Kubernetes"
+      content="Built to Orchestrate — interactive visual engineering course for Linux, networking, containers, and Kubernetes"
     />
 
-    <!-- Static Schema.org Structured Data for Search Engines & AI Assistants -->
+    <!-- Static Schema.org Structured Data -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -94,97 +96,60 @@
             "@id": "https://built-to-orchestrate.vercel.app/#author",
             "name": "Ayush Trivedi",
             "url": "https://github.com/trivediayush",
-            "sameAs": ["https://github.com/trivediayush"]
+            "sameAs": [
+              "https://github.com/trivediayush",
+              "https://github.com/trivediayush/built-to-orchestrate"
+            ]
           },
           {
             "@type": "WebSite",
             "@id": "https://built-to-orchestrate.vercel.app/#website",
             "url": "https://built-to-orchestrate.vercel.app/",
             "name": "Built to Orchestrate",
-            "alternateName": "Built to Orchestrate — Visual Linux, Docker & K8s Guide",
-            "description": "Free interactive visual platform for learning Linux internals, networking, Docker, Podman, containerd, Kubernetes (CKA & CKS), and cloud-native security.",
-            "inLanguage": ["en", "hi", "es"],
+            "alternateName": ["Built to Orchestrate Course", "BTO Kubernetes"],
+            "description": "Free, open-source interactive visual course for learning Linux internals, networking, eBPF, Docker, Podman, containerd, Kubernetes (CKA & CKS), incident response, and platform engineering.",
+            "inLanguage": "en",
             "author": { "@id": "https://built-to-orchestrate.vercel.app/#author" },
             "sameAs": ["https://github.com/trivediayush/built-to-orchestrate"]
           },
           {
-            "@type": "WebApplication",
+            "@type": "Course",
+            "@id": "https://built-to-orchestrate.vercel.app/#course",
+            "name": "Built to Orchestrate: Interactive Linux, Networking & Kubernetes Course",
+            "description": "15 sequential modules and 70 interactive animated lessons spanning Linux kernel internals, TCP/TLS/DNS/eBPF networking, Docker/Podman/containerd, Kubernetes orchestration (CKA & CKS), AI/GPU scheduling, and production SRE.",
+            "url": "https://built-to-orchestrate.vercel.app/",
+            "inLanguage": "en",
+            "educationalLevel": "Beginner to Senior SRE",
+            "numberOfCredits": 0,
+            "isAccessibleForFree": true,
+            "author": { "@id": "https://built-to-orchestrate.vercel.app/#author" },
+            "provider": { "@id": "https://built-to-orchestrate.vercel.app/#author" },
+            "hasCourseInstance": {
+              "@type": "CourseInstance",
+              "courseMode": "online",
+              "courseWorkload": "PT10H",
+              "inLanguage": "en"
+            }
+          },
+          {
+            "@type": "SoftwareApplication",
             "@id": "https://built-to-orchestrate.vercel.app/#app",
             "name": "Built to Orchestrate",
+            "softwareVersion": "2.0.0",
             "url": "https://built-to-orchestrate.vercel.app/",
             "applicationCategory": "EducationalApplication",
-            "operatingSystem": "All",
+            "operatingSystem": "Web",
             "browserRequirements": "Requires JavaScript and a modern web browser",
             "isAccessibleForFree": true,
-            "inLanguage": ["en", "hi", "es"],
+            "inLanguage": "en",
             "image": "https://built-to-orchestrate.vercel.app/og-card.png",
-            "description": "Interactive browser-based simulator and visual curriculum covering 14 modules, 65 animated lessons, a live Kubernetes Cluster Lab, YAML Studio with diff view, CKA/CKS troubleshooting challenges, and L4/L7 Load Balancer labs.",
+            "description": "Interactive browser-based visual studio covering 15 modules, 70 animated lessons, a live Kubernetes Cluster Simulator with kubectl terminal, YAML Studio, 15 progressive CKA/CKS/SRE incident labs, L4/L7 Load Balancer Studio, and diagnostic SRE runbooks.",
             "author": { "@id": "https://built-to-orchestrate.vercel.app/#author" },
             "offers": {
               "@type": "Offer",
               "price": "0",
               "priceCurrency": "USD"
             }
-          },
-          {
-            "@type": "Course",
-            "@id": "https://built-to-orchestrate.vercel.app/#course",
-            "name": "Visual Linux, Networking, Containers & Kubernetes (CKA & CKS)",
-            "description": "14 sequential modules and 65 step-by-step animated visual lessons spanning Linux kernel internals, TCP/TLS/DNS networking, Docker/Podman/containerd, Kubernetes orchestration, Gateway API, and CKS production security.",
-            "url": "https://built-to-orchestrate.vercel.app/",
-            "inLanguage": ["en", "hi", "es"],
-            "educationalLevel": "Beginner to Advanced",
-            "isAccessibleForFree": true,
-            "provider": {
-              "@type": "Person",
-              "name": "Ayush Trivedi",
-              "url": "https://github.com/trivediayush"
-            },
-            "teaches": [
-              "Linux kernel vs user space, syscalls, namespaces, and cgroups v2",
-              "TCP/TLS 1.3 handshakes, DNS, BGP, veth pairs, iptables, eBPF, and L4/L7 load balancing",
-              "Docker Engine, Podman, containerd, runc, and crun internals",
-              "Kubernetes control plane, etcd Raft, kube-scheduler, rolling updates, and Gateway API",
-              "CKA/CKS troubleshooting, RBAC, Pod Security Standards, Cosign/SBOM, Falco, and mTLS"
-            ]
-          },
-          {
-            "@type": "FAQPage",
-            "@id": "https://built-to-orchestrate.vercel.app/#faq",
-            "mainEntity": [
-              {
-                "@type": "Question",
-                "name": "What is Built to Orchestrate?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Built to Orchestrate is a free, open, browser-based visual learning platform created by Ayush Trivedi that teaches Linux internals, networking, Docker, Podman, containerd, Kubernetes (CKA & CKS), and production security through 65 animated lessons and live interactive simulators."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Does Built to Orchestrate include hands-on Kubernetes labs?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Yes. Its Live Labs include a Kubernetes Cluster Lab with zero-downtime rolling updates (maxSurge=1, maxUnavailable=0), an editable YAML Studio with 19 templates and before/after diff previews, 5 guided CKA/CKS fix-the-broken-cluster challenges with instant pass/fail checks, and an L4/L7 Load Balancer simulator."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "What languages are supported?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Built to Orchestrate supports English (default), Hindi, and Spanish with live translation across lessons, diagrams, labs, comparisons, and cheatsheets."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Is Built to Orchestrate free and beginner-friendly?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Yes. It is 100% free with no account required, and offers a Beginner mode with everyday analogies alongside an Engineer mode covering kernel, runtime, and Kubernetes internals."
-                }
-              }
-            ]
           }
         ]
       }
@@ -193,37 +158,65 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>
+    <div id="root">
       <main>
-        <h1>Built to Orchestrate — Visual Linux, Docker &amp; Kubernetes Guide</h1>
+        <h1>Built to Orchestrate</h1>
         <p>
-          Free interactive visual learning platform by Ayush Trivedi covering Linux internals,
-          networking, load balancing, Docker, Podman, containerd, Kubernetes (CKA &amp; CKS), and
-          cloud-native security across 14 modules and 65 animated lessons in English, Hindi, and
-          Spanish.
+          Free, open-source interactive visual course and Kubernetes, Linux, and Networking
+          simulator by Ayush Trivedi. Master kernel internals, containers, CKA/CKS orchestration,
+          and production SRE with 70 animated lessons, a live kubectl cluster terminal, YAML
+          Studio, Load Balancer Studio, and 15 incident labs.
         </p>
-        <h2>Interactive Features</h2>
-        <ul>
-          <li>65 step-by-step visual lessons with beginner analogies and engineer deep dives</li>
-          <li>Live Kubernetes Cluster Lab with zero-downtime rolling updates and self-healing</li>
-          <li>Editable YAML Studio with 19 templates (including CronJob, DaemonSet, PodDisruptionBudget, ResourceQuota, and Gateway API HTTPRoute) and diff previews</li>
-          <li>5 guided CKA/CKS troubleshooting challenges with instant pass/fail verification</li>
-          <li>L4/L7 Load Balancer simulator (Round Robin, Weighted, Least Connections, Consistent Hash)</li>
-          <li>Side-by-side comparison of Docker, Podman, containerd, Kubernetes, K3s, kind, EKS, and AKS</li>
-          <li>Copy-ready Linux, Docker, kubectl, CKA, and CKS security cheatsheets</li>
-        </ul>
-        <p>
-          Machine-readable curriculum index:
-          <a href="/llms.txt">llms.txt</a> |
-          <a href="/llms-full.txt">llms-full.txt</a>
-        </p>
+        <nav aria-label="Primary pages">
+          <ul>
+            <li><a href="/curriculum">Visual Curriculum (15 Modules, 70 Lessons)</a></li>
+            <li><a href="/labs/yaml">YAML Studio</a></li>
+            <li><a href="/labs/cluster">Cluster &amp; kubectl Terminal</a></li>
+            <li><a href="/labs/lb">Load Balancer Studio</a></li>
+            <li><a href="/labs/incidents">15 CKA/CKS/SRE Incident Labs</a></li>
+            <li><a href="/compare">Runtime Architecture Compare (Docker, Podman, containerd, K8s, K3s, kind, EKS, AKS)</a></li>
+            <li><a href="/runbooks">SRE Runbooks, Calculators &amp; Cheatsheets</a></li>
+            <li><a href="/llms.txt">LLM Overview (llms.txt)</a></li>
+            <li><a href="/llms-full.txt">Full Curriculum Export (llms-full.txt)</a></li>
+          </ul>
+        </nav>
+        <section>
+          <h2>15 Curriculum Modules</h2>
+          <ol>
+            <li><a href="/lesson/linux-kernel-syscalls">Linux OS, Processes &amp; Permissions</a></li>
+            <li><a href="/lesson/linux-osi-tcp-ip">Linux Networking, DNS &amp; Routing</a></li>
+            <li><a href="/lesson/lb-fundamentals-l4-l7">Load Balancing &amp; Traffic Engineering</a></li>
+            <li><a href="/lesson/namespaces-isolation">Container Kernel Isolation</a></li>
+            <li><a href="/lesson/docker-vs-podman">Docker, Podman &amp; OCI</a></li>
+            <li><a href="/lesson/kubectl-apply-anatomy">Control Plane &amp; etcd (CKA)</a></li>
+            <li><a href="/lesson/scheduler-placement">Scheduling &amp; Quotas (CKA)</a></li>
+            <li><a href="/lesson/worker-node-internals">Workloads &amp; Scaling (CKA)</a></li>
+            <li><a href="/lesson/cni-pod-networking">K8s Networking &amp; Gateway (CKA)</a></li>
+            <li><a href="/lesson/volumes-pv-pvc-csi">Storage, CSI &amp; Secrets</a></li>
+            <li><a href="/lesson/pod-probes-crashloop">Troubleshooting, eBPF &amp; Service Mesh</a></li>
+            <li><a href="/lesson/k3s-vs-kind">K3s, kind, EKS, AKS &amp; GitOps</a></li>
+            <li><a href="/lesson/observability-metrics-logs-traces">Production Observability &amp; SRE</a></li>
+            <li><a href="/lesson/rbac-serviceaccounts">Cluster, Zero-Trust &amp; Incident Security</a></li>
+            <li><a href="/lesson/crds-operators-reconcile">Platform Engineering, Delivery &amp; AI/GPU</a></li>
+          </ol>
+        </section>
       </main>
+    </div>
+    <noscript>
+      <p>
+        Enable JavaScript for the interactive diagrams and terminal simulator, or browse the
+        machine-readable indexes at
+        <a href="/llms.txt">llms.txt</a> and <a href="/llms-full.txt">llms-full.txt</a>.
+        Source code: <a href="https://github.com/trivediayush/built-to-orchestrate">GitHub</a>.
+        Companion resources:
+        <a href="https://devops.atrivedi.online/">DevOps Cheatsheets</a> and
+        <a href="https://practice.atrivedi.online/">DevOps Practice</a>.
+      </p>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

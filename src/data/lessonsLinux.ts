@@ -36,7 +36,7 @@ export const LESSONS_LINUX: Lesson[] = [
         metrics: [
           { label: 'Privilege Rings', value: 'Ring 0 (Kernel) / Ring 3 (User)' },
           { label: 'Direct HW Access', value: 'Kernel Only', tone: 'confirm' },
-          { label: 'Foundation', value: 'Lesson 1 of 65' },
+          { label: 'Foundation', value: 'Lesson 1 of 70' },
         ],
         addNodes: [
           { id: 'hw', label: 'Hardware (CPU/RAM/NIC)', sublabel: 'Physical or Cloud VM', x: 410, y: 375, shape: 'storage', accent: 'cream', highlighted: true },

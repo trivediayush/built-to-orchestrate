@@ -4,10 +4,13 @@ import {
   computeCourseProgress,
   getAdjacentLesson,
   getCompletedObjectives,
+  lessonHasRuntimeOverrides,
+  parseCompareSlug,
   parseHashRoute,
   resolveStepForPlatform,
   searchCurriculum,
 } from './courseEngine';
+import { calculateK8sQos, calculatePodCidrCapacity } from '../data/runbooks';
 import { validateCurriculumLinearity } from './linearScene';
 import { ALL_LESSONS, COURSE_MODULES, LESSON_MAP } from '../data/courseCatalog';
 import { CHEATSHEET_GROUPS, QUIZ_QUESTIONS } from '../data/cheatsheets';
@@ -154,12 +157,14 @@ test('getAdjacentLesson returns null at bounds', () => {
   assert.equal(getAdjacentLesson([sampleLesson], 'namespaces', 'prev'), null);
 });
 
-test('full Built to Orchestrate curriculum registers all 14 sequential modules and 65 mapped lessons across 4 ordered sections', () => {
-  assert.equal(COURSE_MODULES.length, 14);
-  assert.equal(ALL_LESSONS.length, 65);
-  assert.equal(Object.keys(LESSON_MAP).length, 65);
+test('full Built to Orchestrate v2.0 curriculum registers all 15 sequential modules and 70 mapped lessons across 4 ordered sections', () => {
+  assert.equal(COURSE_MODULES.length, 15);
+  assert.equal(ALL_LESSONS.length, 70);
+  assert.equal(Object.keys(LESSON_MAP).length, 70);
   assert.equal(ALL_LESSONS[0].id, 'linux-kernel-syscalls');
-  assert.equal(ALL_LESSONS[ALL_LESSONS.length - 1].id, 'incident-response-forensics-k8s');
+  assert.ok(LESSON_MAP['ebpf-internals-xdp-tc']);
+  assert.ok(LESSON_MAP['crds-operators-reconcile']);
+  assert.ok(LESSON_MAP['gpu-scheduling-dra-ai-workloads']);
 
   const seenSections: string[] = [];
   for (const mod of COURSE_MODULES) {
@@ -176,10 +181,36 @@ test('full Built to Orchestrate curriculum registers all 14 sequential modules a
   assert.deepEqual(seenSections, ['linux', 'networking', 'kubernetes', 'security']);
 });
 
-test('all 65 lessons pass strict linear node continuity and valid edge validation', () => {
+test('all 70 lessons pass strict linear node continuity and valid edge validation', () => {
   const report = validateCurriculumLinearity(ALL_LESSONS);
   assert.equal(report.valid, true, `Linearity errors:\n${report.errors.join('\n')}`);
   assert.equal(report.errors.length, 0);
+});
+
+test('lessonHasRuntimeOverrides and parseCompareSlug behave accurately', () => {
+  assert.equal(lessonHasRuntimeOverrides(sampleLesson), true);
+  assert.equal(
+    lessonHasRuntimeOverrides({
+      ...sampleLesson,
+      steps: [sampleLesson.steps[1]],
+    }),
+    false
+  );
+  const valid = new Set(['docker', 'podman', 'k8s', 'k3s']);
+  assert.deepEqual(parseCompareSlug('docker-vs-podman', valid), { left: 'docker', right: 'podman' });
+  assert.deepEqual(parseCompareSlug('k8s-vs-k3s', valid), { left: 'k8s', right: 'k3s' });
+  assert.deepEqual(parseCompareSlug('unknown', valid), { left: 'docker', right: 'podman' });
+});
+
+test('QoS and Pod-CIDR runbook calculators compute accurate values', () => {
+  assert.equal(calculateK8sQos({ reqCpu: '', reqMem: '', limCpu: '', limMem: '' }).qosClass, 'BestEffort');
+  assert.equal(calculateK8sQos({ reqCpu: '500', reqMem: '512', limCpu: '500', limMem: '512' }).qosClass, 'Guaranteed');
+  assert.equal(calculateK8sQos({ reqCpu: '250', reqMem: '512', limCpu: '500', limMem: '512' }).qosClass, 'Burstable');
+  const slash24 = calculatePodCidrCapacity(24);
+  assert.equal(slash24.totalIps, 256);
+  assert.equal(slash24.usablePodIps, 254);
+  assert.equal(slash24.recommendedMaxPods, 127);
+  assert.equal(slash24.nodesInSlash16, 256);
 });
 
 test('pod-scaling-replicasets progresses linearly (Pod 1 -> Pod 2 -> Pod 3 -> graceful drain)', () => {

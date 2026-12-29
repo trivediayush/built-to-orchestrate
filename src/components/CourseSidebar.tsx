@@ -1,289 +1,367 @@
-import { memo, useEffect, useMemo, useState } from 'react';
-import {
-  Check,
-  ChevronRight,
-  Folder,
-  FileText,
-  RotateCcw,
-} from 'lucide-react';
-import type {
-  CourseModule,
-  CurriculumSectionId,
-  Lesson,
-  NodeAccent,
-} from '../types/course';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, ChevronDown, ChevronRight, Download, RotateCcw, Share2, X } from 'lucide-react';
+import type { CourseModule, Lesson } from '../types/course';
 import { computeCourseProgress } from '../logic/courseEngine';
-import { useLanguage } from '../i18n/LanguageContext';
-import { SECTION_HINTS, SECTION_LABELS, UI_TEXT } from '../i18n/translations';
 
-const SECTION_ACCENT_BAR: Record<CurriculumSectionId, string> = {
-  linux: '#F59E0B',
-  networking: '#EA6A1F',
-  kubernetes: '#BE1872',
-  security: '#7C3AED',
-};
+export type SidebarFilter = 'All' | 'Foundations' | 'CKA' | 'CKS' | 'Interview' | 'SRE';
 
 interface CourseSidebarProps {
   modules: CourseModule[];
   lessonMap: Record<string, Lesson>;
   activeLessonId: string;
   completedLessonIds: ReadonlySet<string>;
+  solvedChallengeCount?: number;
+  totalChallengeCount?: number;
+  activeFilter: SidebarFilter;
+  onChangeFilter: (filter: SidebarFilter) => void;
   onSelectLesson: (lessonId: string) => void;
-  onResetProgress?: () => void;
-  hideHeader?: boolean;
-  className?: string;
+  onResetProgress: () => void;
+  onCloseMobile?: () => void;
 }
 
-const ACCENT_DOT_COLORS: Record<NodeAccent, string> = {
-  marigold: '#F59E0B',
-  tangerine: '#EA6A1F',
-  plum: '#7C3AED',
-  orchid: '#BE1872',
-  saffron: '#D98200',
-  cream: '#B08968',
-  confirm: '#15803D',
-  alert: '#DC2626',
-};
+const FILTER_OPTIONS: SidebarFilter[] = ['All', 'Foundations', 'CKA', 'CKS', 'Interview', 'SRE'];
 
-export const CourseSidebar = memo(function CourseSidebar({
+function matchesFilter(lesson: Lesson, filter: SidebarFilter): boolean {
+  switch (filter) {
+    case 'Foundations':
+      return lesson.level === 'Beginner';
+    case 'CKA':
+      return lesson.examTag === 'CKA' || lesson.examTag === 'CKA + CKS';
+    case 'CKS':
+      return lesson.examTag === 'CKS' || lesson.examTag === 'CKA + CKS';
+    case 'Interview':
+      return Boolean(lesson.interviewTag);
+    case 'SRE':
+      return (
+        lesson.examTag === 'Prod SRE' ||
+        lesson.examTag === 'Platform' ||
+        lesson.moduleId === 'mod-prod-sre' ||
+        lesson.moduleId === 'mod-15-platform'
+      );
+    case 'All':
+    default:
+      return true;
+  }
+}
+
+function ProgressCardSvg({
+  completed,
+  total,
+  pct,
+  solvedIncidents,
+  totalIncidents,
+}: {
+  completed: number;
+  total: number;
+  pct: number;
+  solvedIncidents: number;
+  totalIncidents: number;
+}) {
+  const barW = Math.round((pct / 100) * 520);
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" className="w-full h-auto block">
+      <rect width="640" height="320" rx="24" fill="#111116" />
+      <rect x="20" y="20" width="600" height="280" rx="18" fill="#181822" stroke="#2D2D3A" />
+      <text x="56" y="74" fontFamily="system-ui, sans-serif" fontSize="14" fontWeight="700" fill="#F95738" letterSpacing="2">
+        BUILT TO ORCHESTRATE v2.0
+      </text>
+      <text x="56" y="118" fontFamily="system-ui, sans-serif" fontSize="34" fontWeight="800" fill="#FFFFFF">
+        Progress Snapshot
+      </text>
+      <text x="56" y="160" fontFamily="monospace" fontSize="18" fill="#D4D4E0">
+        {completed} / {total} lessons completed ({pct}%)
+      </text>
+      <rect x="56" y="178" width="520" height="14" rx="7" fill="#2A2A38" />
+      <rect x="56" y="178" width={barW} height="14" rx="7" fill="#F95738" />
+      <text x="56" y="232" fontFamily="monospace" fontSize="16" fill="#6EE7B7">
+        {solvedIncidents} / {totalIncidents} incident labs solved
+      </text>
+      <text x="56" y="268" fontFamily="system-ui, sans-serif" fontSize="13" fill="#8E8EA0">
+        built-to-orchestrate.vercel.app
+      </text>
+    </svg>
+  );
+}
+
+export function CourseSidebar({
   modules,
   lessonMap,
   activeLessonId,
   completedLessonIds,
+  solvedChallengeCount = 0,
+  totalChallengeCount = 15,
+  activeFilter,
+  onChangeFilter,
   onSelectLesson,
   onResetProgress,
-  hideHeader = false,
-  className = '',
+  onCloseMobile,
 }: CourseSidebarProps) {
-  const { t, getModuleTitle, getLessonTitle } = useLanguage();
-  const activeModuleId = lessonMap[activeLessonId]?.moduleId ?? modules[0]?.id;
-  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(() => {
-    const initial: Record<string, boolean> = {};
-    for (const m of modules) {
-      initial[m.id] = m.id === activeModuleId;
-    }
-    return initial;
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => {
+    const activeMod = modules.find((m) => m.lessonIds.includes(activeLessonId));
+    return new Set(activeMod ? [activeMod.id] : [modules[0]?.id ?? '']);
   });
-  const [showProgressDetails, setShowProgressDetails] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
-    if (activeModuleId) {
-      setExpandedModules((prev) =>
-        prev[activeModuleId] ? prev : { ...prev, [activeModuleId]: true }
-      );
-    }
-  }, [activeModuleId]);
+    const activeMod = modules.find((m) => m.lessonIds.includes(activeLessonId));
+    if (!activeMod) return;
+    setExpandedIds((prev) => (prev.has(activeMod.id) ? prev : new Set([...prev, activeMod.id])));
+  }, [activeLessonId, modules]);
+
+  useEffect(() => {
+    if (!shareOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShareOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [shareOpen]);
 
   const progress = useMemo(
     () => computeCourseProgress(modules, completedLessonIds),
     [modules, completedLessonIds]
   );
 
-  const toggleModule = (modId: string) => {
-    setExpandedModules((prev) => ({ ...prev, [modId]: !prev[modId] }));
+  const filteredModules = useMemo(() => {
+    return modules
+      .map((mod) => ({
+        mod,
+        lessons: mod.lessonIds
+          .map((id) => lessonMap[id])
+          .filter((l): l is Lesson => Boolean(l) && matchesFilter(l, activeFilter)),
+      }))
+      .filter((entry) => entry.lessons.length > 0);
+  }, [modules, lessonMap, activeFilter]);
+
+  const toggleMod = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleDownloadSvg = () => {
+    const barW = Math.round((progress.percent / 100) * 520);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320">
+  <rect width="640" height="320" rx="24" fill="#111116"/>
+  <rect x="20" y="20" width="600" height="280" rx="18" fill="#181822" stroke="#2D2D3A"/>
+  <text x="56" y="74" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#F95738" letter-spacing="2">BUILT TO ORCHESTRATE v2.0</text>
+  <text x="56" y="118" font-family="system-ui, sans-serif" font-size="34" font-weight="800" fill="#FFFFFF">Progress Snapshot</text>
+  <text x="56" y="160" font-family="monospace" font-size="18" fill="#D4D4E0">${progress.completedLessons} / ${progress.totalLessons} lessons completed (${progress.percent}%)</text>
+  <rect x="56" y="178" width="520" height="14" rx="7" fill="#2A2A38"/>
+  <rect x="56" y="178" width="${barW}" height="14" rx="7" fill="#F95738"/>
+  <text x="56" y="232" font-family="monospace" font-size="16" fill="#6EE7B7">${solvedChallengeCount} / ${totalChallengeCount} incident labs solved</text>
+  <text x="56" y="268" font-family="system-ui, sans-serif" font-size="13" fill="#8E8EA0">built-to-orchestrate.vercel.app</text>
+</svg>`;
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'built-to-orchestrate-progress.svg';
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (
-    <aside
-      aria-label="Course curriculum"
-      className={`flex flex-col h-full bg-[var(--color-canvas)] border-r-[1.5px] border-[var(--color-sand-strong)] ${className}`}
-    >
-      {/* Clean Linear Path Header */}
-      {!hideHeader && (
-        <div className="px-3.5 py-3 border-b border-[var(--color-sand)] flex items-center justify-between">
+    <div className="flex flex-col h-full bg-[var(--surface-card)]">
+      {/* Header + Progress Bar */}
+      <div className="p-3.5 border-b border-[var(--border-subtle)] space-y-2.5 shrink-0">
+        <div className="flex items-center justify-between gap-2">
           <div>
-            <span className="font-[var(--font-display)] text-sm font-bold text-[var(--color-ink)] block">
-              {t(UI_TEXT.sidebar.curriculum)}
-            </span>
-            <span className="text-[11px] text-[var(--color-ink-muted)]">
-              {t(UI_TEXT.sidebar.levelSpan)}
-            </span>
+            <div className="text-[10px] font-mono font-bold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+              Curriculum · {modules.length} Modules
+            </div>
+            <div className="text-[13px] font-bold text-[var(--ink-primary)] tabular-nums">
+              {progress.completedLessons} / {progress.totalLessons} Done ({progress.percent}%)
+            </div>
           </div>
-          <span className="text-xs font-mono tabular-nums font-semibold text-[var(--color-ink-body)]">
-            {progress.totalLessons} {t(UI_TEXT.sidebar.lessonsCount)}
-          </span>
-        </div>
-      )}
-
-      {/* Strictly Linear 4-Section Tree */}
-      <nav
-        aria-label="Modules and lessons"
-        className="flex-1 overflow-y-auto overscroll-contain stable-scroll px-2.5 py-3 space-y-1"
-      >
-        {modules.map((mod, idx) => {
-          const prevSection = idx > 0 ? modules[idx - 1].sectionId : null;
-          const showSectionHeader = mod.sectionId !== prevSection;
-          const isOpen = expandedModules[mod.id] ?? mod.id === activeModuleId;
-          const modProg = progress.byModule[mod.id] ?? {
-            completed: 0,
-            total: mod.lessonIds.length,
-          };
-          const folderColor = ACCENT_DOT_COLORS[mod.accent];
-          const sectionBarColor = SECTION_ACCENT_BAR[mod.sectionId];
-
-          return (
-            <div key={mod.id} className="select-none">
-              {showSectionHeader && (
-                <div
-                  className={`flex items-center justify-between gap-2 px-2 pb-1 ${
-                    idx === 0 ? 'pt-0.5' : 'pt-3.5 mt-1.5 border-t border-[var(--color-sand)]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      aria-hidden="true"
-                      className="w-1.5 h-3.5 rounded-full shrink-0"
-                      style={{ backgroundColor: sectionBarColor }}
-                    />
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--color-ink)] truncate">
-                      {t(SECTION_LABELS[mod.sectionId])}
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-mono text-[var(--color-ink-muted)] shrink-0">
-                    {t(SECTION_HINTS[mod.sectionId])}
-                  </span>
-                </div>
-              )}
-
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              aria-label="Share progress card"
+              title="Share progress card"
+              className="p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--surface-subtle)] text-[var(--ink-body)] transition-colors"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+            </button>
+            {progress.completedLessons > 0 && (
               <button
                 type="button"
-                onClick={() => toggleModule(mod.id)}
-                aria-expanded={isOpen}
-                className={`w-full flex items-center justify-between gap-2 px-2 py-2 rounded-lg text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-plum)] ${
-                  mod.id === activeModuleId
-                    ? 'bg-[var(--color-cream)]/80 hover:bg-[var(--color-cream)]'
-                    : 'hover:bg-[var(--color-cream)]'
+                onClick={onResetProgress}
+                aria-label="Reset progress"
+                title="Reset progress"
+                className="p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--surface-subtle)] text-[var(--ink-muted)] transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            )}
+            {onCloseMobile && (
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                aria-label="Close sidebar"
+                className="lg:hidden p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--surface-subtle)] text-[var(--ink-primary)]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="h-1.5 w-full rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+          <div
+            className="h-full bg-[var(--accent-coral)] rounded-full transition-[width] duration-300"
+            style={{ width: `${progress.percent}%` }}
+          />
+        </div>
+
+        {/* Filter Pills */}
+        <div className="flex flex-wrap gap-1 pt-0.5">
+          {FILTER_OPTIONS.map((opt) => {
+            const active = activeFilter === opt;
+            return (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => onChangeFilter(opt)}
+                className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold transition-colors border ${
+                  active
+                    ? 'bg-[var(--ink-primary)] text-white border-[var(--ink-primary)]'
+                    : 'bg-[var(--surface-subtle)] text-[var(--ink-muted)] border-transparent hover:text-[var(--ink-primary)]'
                 }`}
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <ChevronRight
-                    className={`w-3.5 h-3.5 text-[var(--color-ink-muted)] shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                      isOpen ? 'rotate-90' : 'rotate-0'
-                    }`}
-                  />
-                  <Folder
-                    className="w-4 h-4 shrink-0"
-                    style={{ color: folderColor, fill: folderColor, fillOpacity: 0.22 }}
-                    aria-hidden="true"
-                  />
-                  <span className="text-[13px] font-semibold text-[var(--color-ink)] truncate">
-                    {mod.index}. {getModuleTitle(mod)}
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Module Tree */}
+      <nav aria-label="Course modules" className="flex-1 overflow-y-auto p-2 space-y-1">
+        {filteredModules.map(({ mod, lessons }) => {
+          const isOpen = activeFilter !== 'All' || expandedIds.has(mod.id);
+          const stats = progress.byModule[mod.id] ?? { completed: 0, total: mod.lessonIds.length };
+
+          return (
+            <div key={mod.id} className="rounded-xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => toggleMod(mod.id)}
+                className="w-full px-2.5 py-2 flex items-center justify-between gap-2 text-left rounded-lg hover:bg-[var(--surface-subtle)] transition-colors"
+              >
+                <div className="min-w-0 flex items-center gap-2">
+                  <span className="text-[10.5px] font-mono font-bold text-[var(--accent-coral)] shrink-0">
+                    {mod.index}
+                  </span>
+                  <span className="text-[12.5px] font-semibold text-[var(--ink-primary)] truncate">
+                    {mod.title}
                   </span>
                 </div>
-                <span className="text-[11px] font-mono tabular-nums text-[var(--color-ink-muted)] shrink-0">
-                  {modProg.completed}/{modProg.total}
-                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[10px] font-mono tabular-nums text-[var(--ink-muted)]">
+                    {stats.completed}/{stats.total}
+                  </span>
+                  {isOpen ? (
+                    <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
+                  ) : (
+                    <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
+                  )}
+                </div>
               </button>
 
-              <div className="accordion-grid" data-open={isOpen ? 'true' : 'false'}>
-                <div className="accordion-inner">
-                  <ul className="mt-1 ml-4 pl-2.5 border-l border-[var(--color-sand-strong)] space-y-1 pb-0.5">
-                    {mod.lessonIds.map((lessonId) => {
-                      const lesson = lessonMap[lessonId];
-                      if (!lesson) return null;
-                      const isActive = lesson.id === activeLessonId;
-                      const isDone = completedLessonIds.has(lesson.id);
-
-                      return (
-                        <li key={lesson.id}>
-                          <button
-                            type="button"
-                            onClick={() => onSelectLesson(lesson.id)}
-                            aria-current={isActive ? 'page' : undefined}
-                            tabIndex={isOpen ? 0 : -1}
-                            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-[13px] font-semibold border-[1.5px] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-plum)] ${
-                              isActive
-                                ? 'bg-[var(--color-marigold-soft)] text-[var(--color-ink)] border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
-                                : 'text-[var(--color-ink-body)] hover:bg-[var(--color-cream)] border-transparent'
-                            }`}
-                          >
-                            {isDone ? (
-                              <span
-                                className="w-4 h-4 rounded-full bg-[var(--color-confirm-soft)] border border-[var(--color-confirm)] flex items-center justify-center shrink-0"
-                                aria-label="Completed"
-                              >
-                                <Check className="w-2.5 h-2.5 text-[var(--color-confirm)] stroke-[3]" />
-                              </span>
-                            ) : (
-                              <FileText
-                                className={`w-3.5 h-3.5 shrink-0 ${
-                                  isActive
-                                    ? 'text-[var(--color-ink)]'
-                                    : 'text-[var(--color-ink-muted)]'
-                                }`}
-                                aria-hidden="true"
-                              />
-                            )}
-                            <span className="truncate">{getLessonTitle(lesson)}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              </div>
+              {isOpen && (
+                <ul className="pl-2 pr-1 pb-1.5 space-y-0.5">
+                  {lessons.map((lesson) => {
+                    const isActive = lesson.id === activeLessonId;
+                    const done = completedLessonIds.has(lesson.id);
+                    return (
+                      <li key={lesson.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectLesson(lesson.id);
+                            onCloseMobile?.();
+                          }}
+                          className={`w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 text-left text-[12px] transition-colors ${
+                            isActive
+                              ? 'bg-[var(--accent-coral-soft)] text-[var(--accent-coral-deep)] font-semibold'
+                              : 'text-[var(--ink-body)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]'
+                          }`}
+                        >
+                          <span className="truncate">{lesson.title}</span>
+                          {done && (
+                            <Check className="w-3.5 h-3.5 text-[var(--semantic-confirm)] shrink-0" />
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           );
         })}
       </nav>
 
-      {/* Bottom Progress Summary */}
-      <div className="p-3 border-t-[1.5px] border-[var(--color-sand-strong)] bg-[var(--color-paper)]">
-        <button
-          type="button"
-          onClick={() => setShowProgressDetails((v) => !v)}
-          aria-expanded={showProgressDetails}
-          className="w-full flex items-center justify-between text-xs font-semibold text-[var(--color-ink)] py-1"
+      {/* Share Progress Card Modal */}
+      {shareOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Share progress card"
+          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4 modal-backdrop-in"
+          onClick={() => setShareOpen(false)}
         >
-          <span>{t(UI_TEXT.sidebar.courseProgress)}</span>
-          <span className="font-mono tabular-nums text-[var(--color-ink-body)]">
-            {progress.completedLessons} / {progress.totalLessons} ({progress.percent}%)
-          </span>
-        </button>
-
-        <div className="mt-2 h-2 w-full rounded-full bg-[var(--color-cream)] border border-[var(--color-sand-strong)] overflow-hidden">
           <div
-            className="h-full bg-[var(--color-confirm)] transition-[width] duration-300 ease-out"
-            style={{ width: `${progress.percent}%` }}
-          />
-        </div>
-
-        <div className="accordion-grid" data-open={showProgressDetails ? 'true' : 'false'}>
-          <div className="accordion-inner">
-            <div className="mt-3 pt-2.5 border-t border-[var(--color-sand)] space-y-2.5 max-h-48 overflow-y-auto overscroll-contain stable-scroll">
-              <ul className="space-y-1.5">
-                {modules.map((mod) => {
-                  const mp = progress.byModule[mod.id] ?? { completed: 0, total: 0 };
-                  return (
-                    <li
-                      key={mod.id}
-                      className="flex items-center justify-between text-[11px] text-[var(--color-ink-body)]"
-                    >
-                      <span className="truncate pr-2">
-                        {mod.index}. {getModuleTitle(mod)}
-                      </span>
-                      <span className="font-mono tabular-nums shrink-0">
-                        {mp.completed}/{mp.total}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              {onResetProgress && progress.completedLessons > 0 && (
-                <button
-                  type="button"
-                  onClick={onResetProgress}
-                  tabIndex={showProgressDetails ? 0 : -1}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--color-sand-strong)] bg-[var(--color-canvas)] text-[11px] font-semibold text-[var(--color-ink-body)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)] transition-colors"
-                >
-                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                  {t(UI_TEXT.sidebar.resetProgress)}
-                </button>
-              )}
+            className="modal-panel-in w-full max-w-lg rounded-2xl bg-[var(--surface-card)] border border-[var(--border-subtle)] p-5 space-y-4 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-[var(--ink-primary)]">
+                Share Progress Card
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShareOpen(false)}
+                aria-label="Close share progress dialog"
+                className="p-1 rounded-lg hover:bg-[var(--surface-subtle)] text-[var(--ink-muted)]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="rounded-xl overflow-hidden border border-[var(--border-subtle)]">
+              <ProgressCardSvg
+                completed={progress.completedLessons}
+                total={progress.totalLessons}
+                pct={progress.percent}
+                solvedIncidents={solvedChallengeCount}
+                totalIncidents={totalChallengeCount}
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShareOpen(false)}
+                className="studio-btn h-9 px-3.5 rounded-lg text-xs font-semibold"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadSvg}
+                className="studio-btn-primary inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-xs font-semibold"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download SVG Card</span>
+              </button>
             </div>
           </div>
         </div>
-      </div>
-    </aside>
+      )}
+    </div>
   );
-});
+}

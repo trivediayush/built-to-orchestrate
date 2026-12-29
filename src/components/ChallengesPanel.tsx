@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -12,7 +12,7 @@ import {
   Sparkles,
   Wrench,
 } from 'lucide-react';
-import { LAB_CHALLENGES, createInitialChallengeCluster } from '../data/challenges';
+import { LAB_CHALLENGES, createInitialChallengeCluster, type LabChallenge } from '../data/challenges';
 import {
   validateTrafficSpikeClusterChallenge,
   validateYamlChallenge,
@@ -28,6 +28,20 @@ import type { ClusterSimState } from '../types/course';
 
 const STORAGE_CHALLENGES_KEY = 'bto_completed_challenges_v1';
 
+interface ChallengesPanelProps {
+  initialChallengeId?: string | null;
+  onSelectChallenge?: (id: string) => void;
+  onSolvedCountChange?: (count: number) => void;
+}
+
+type DomainFilter = 'All' | LabChallenge['domain'];
+type ExamFilter = 'All' | LabChallenge['examTag'];
+type DifficultyFilter = 'All' | LabChallenge['difficulty'];
+
+const DOMAINS: DomainFilter[] = ['All', 'Foundations', 'Scheduling', 'Networking', 'Security', 'Reliability'];
+const EXAMS: ExamFilter[] = ['All', 'CKA', 'CKS', 'SRE'];
+const DIFFICULTIES: DifficultyFilter[] = ['All', 'Starter', 'Intermediate', 'Hard'];
+
 function loadCompleted(): Set<string> {
   try {
     const raw = window.localStorage.getItem(STORAGE_CHALLENGES_KEY);
@@ -39,8 +53,21 @@ function loadCompleted(): Set<string> {
   }
 }
 
-export function ChallengesPanel() {
-  const [selectedId, setSelectedId] = useState<string>(LAB_CHALLENGES[0].id);
+export function ChallengesPanel({
+  initialChallengeId = null,
+  onSelectChallenge,
+  onSolvedCountChange,
+}: ChallengesPanelProps) {
+  const [selectedId, setSelectedId] = useState<string>(() => {
+    if (initialChallengeId && LAB_CHALLENGES.some((c) => c.id === initialChallengeId)) {
+      return initialChallengeId;
+    }
+    return LAB_CHALLENGES[0].id;
+  });
+  const [domainFilter, setDomainFilter] = useState<DomainFilter>('All');
+  const [examFilter, setExamFilter] = useState<ExamFilter>('All');
+  const [diffFilter, setDiffFilter] = useState<DifficultyFilter>('All');
+
   const [yamlById, setYamlById] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       LAB_CHALLENGES.filter((c) => c.mode === 'yaml').map((c) => [c.id, c.starterYaml ?? ''])
@@ -52,6 +79,30 @@ export function ChallengesPanel() {
   const [showHint, setShowHint] = useState(false);
   const [showDiff, setShowDiff] = useState(false);
   const [completedIds, setCompletedIds] = useState<Set<string>>(() => loadCompleted());
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (initialChallengeId && LAB_CHALLENGES.some((c) => c.id === initialChallengeId)) {
+      setSelectedId(initialChallengeId);
+      setShowHint(false);
+      setShowDiff(false);
+    }
+  }, [initialChallengeId]);
+
+  useEffect(() => {
+    onSolvedCountChange?.(completedIds.size);
+  }, [completedIds.size, onSolvedCountChange]);
+
+  const filteredChallenges = useMemo(
+    () =>
+      LAB_CHALLENGES.filter((c) => {
+        if (domainFilter !== 'All' && c.domain !== domainFilter) return false;
+        if (examFilter !== 'All' && c.examTag !== examFilter) return false;
+        if (diffFilter !== 'All' && c.difficulty !== diffFilter) return false;
+        return true;
+      }),
+    [domainFilter, examFilter, diffFilter]
+  );
 
   const active = LAB_CHALLENGES.find((c) => c.id === selectedId) ?? LAB_CHALLENGES[0];
   const currentYaml = yamlById[active.id] ?? '';
@@ -68,7 +119,6 @@ export function ChallengesPanel() {
     return computeYamlDiff(active.starterYaml ?? '', currentYaml, 'Broken Starter', 'Your Fix');
   }, [active.mode, active.starterYaml, currentYaml]);
 
-  // Persist completed challenges in localStorage whenever a mission passes
   useEffect(() => {
     if (!validation.passed) return;
     setCompletedIds((prev) => {
@@ -78,13 +128,12 @@ export function ChallengesPanel() {
       try {
         window.localStorage.setItem(STORAGE_CHALLENGES_KEY, JSON.stringify([...next]));
       } catch {
-        // Ignore storage quota errors
+        // ignore storage errors
       }
       return next;
     });
   }, [validation.passed, active.id]);
 
-  // Auto-reconcile during the live cluster challenge when pods are booting or rolling out
   useEffect(() => {
     if (active.mode !== 'cluster') return;
     const needsWork =
@@ -104,10 +153,20 @@ export function ChallengesPanel() {
     return () => window.clearTimeout(timer);
   }, [active.mode, clusterState]);
 
-  const handleSelectChallenge = (id: string) => {
+  const handleSelectChallenge = (e: React.MouseEvent<HTMLButtonElement>, id: string) => {
+    e.preventDefault();
     setSelectedId(id);
     setShowHint(false);
     setShowDiff(false);
+    onSelectChallenge?.(id);
+    window.requestAnimationFrame(() => {
+      const el = workspaceRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top > window.innerHeight - 120) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
   };
 
   const handleReset = () => {
@@ -158,13 +217,73 @@ export function ChallengesPanel() {
 
   return (
     <div className="space-y-4">
-      {/* Mission Selector Strip */}
+      {/* Filter Bar + Solved Progress */}
+      <div className="studio-card rounded-2xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1">
+            {DOMAINS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDomainFilter(d)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+                  domainFilter === d
+                    ? 'bg-[var(--ink-primary)] text-white'
+                    : 'bg-[var(--surface-subtle)] text-[var(--ink-body)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+          <span className="hidden sm:inline text-[var(--border-strong)]">|</span>
+          <div className="flex items-center gap-1">
+            {EXAMS.map((ex) => (
+              <button
+                key={ex}
+                type="button"
+                onClick={() => setExamFilter(ex)}
+                className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold transition-colors ${
+                  examFilter === ex
+                    ? 'bg-[var(--accent-violet)] text-white'
+                    : 'bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                {ex}
+              </button>
+            ))}
+          </div>
+          <span className="hidden sm:inline text-[var(--border-strong)]">|</span>
+          <div className="flex items-center gap-1">
+            {DIFFICULTIES.map((df) => (
+              <button
+                key={df}
+                type="button"
+                onClick={() => setDiffFilter(df)}
+                className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+                  diffFilter === df
+                    ? 'bg-[var(--accent-coral)] text-white'
+                    : 'bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                {df}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="text-xs font-mono font-bold tabular-nums text-[var(--semantic-confirm)] shrink-0">
+          {completedIds.size} / {LAB_CHALLENGES.length} Solved
+        </div>
+      </div>
+
+      {/* 15 Incident Mission Selector Grid */}
       <div
         role="tablist"
         aria-label="Choose a hands-on troubleshooting challenge"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2"
       >
-        {LAB_CHALLENGES.map((ch) => {
+        {filteredChallenges.map((ch) => {
           const isSelected = ch.id === active.id;
           const isDone = completedIds.has(ch.id);
           return (
@@ -174,25 +293,25 @@ export function ChallengesPanel() {
               role="tab"
               aria-selected={isSelected}
               data-testid={`challenge-tab-${ch.id}`}
-              onClick={() => handleSelectChallenge(ch.id)}
-              className={`p-3 rounded-xl border-[1.5px] text-left transition-colors flex flex-col gap-1.5 ${
+              onClick={(e) => handleSelectChallenge(e, ch.id)}
+              className={`p-3 rounded-xl border text-left transition-all flex flex-col gap-1.5 ${
                 isSelected
-                  ? 'bg-[var(--color-marigold-soft)] border-[var(--color-btn-border)] shadow-[0_2px_0_var(--color-btn-shadow)]'
-                  : 'bg-[var(--color-paper)] border-[var(--color-sand-strong)] hover:border-[var(--color-ink)]'
+                  ? 'bg-[var(--accent-coral-soft)] border-[var(--accent-coral)] ring-1 ring-[var(--accent-coral)]/30 shadow-sm'
+                  : 'bg-[var(--surface-card)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
               }`}
             >
-              <div className="flex items-center justify-between gap-1 text-[10.5px] font-mono font-bold">
-                <span className="text-[var(--color-plum-deep)]">
+              <div className="flex items-center justify-between gap-1 text-[10px] font-mono font-bold">
+                <span className="text-[var(--accent-violet-deep)] truncate">
                   {ch.examTag} · {ch.difficulty}
                 </span>
                 {isDone && (
                   <CheckCircle2
-                    className="w-3.5 h-3.5 text-[var(--color-confirm)] shrink-0"
+                    className="w-3.5 h-3.5 text-[var(--semantic-confirm)] shrink-0"
                     aria-label="Completed"
                   />
                 )}
               </div>
-              <div className="text-xs font-bold text-[var(--color-ink)] leading-snug line-clamp-2">
+              <div className="text-[12px] font-bold text-[var(--ink-primary)] leading-snug line-clamp-2">
                 {ch.title}
               </div>
             </button>
@@ -201,19 +320,19 @@ export function ChallengesPanel() {
       </div>
 
       {/* Main 2-Pane Mission Workspace */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-        {/* Left Pane: Brief + Live Pass/Fail Checkpoints */}
-        <section className="xl:col-span-5 card-paper rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+      <div ref={workspaceRef} className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        {/* Left: Brief + Live Checkpoints */}
+        <section className="xl:col-span-5 studio-card rounded-2xl p-5 flex flex-col justify-between gap-4">
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-[var(--color-plum-deep)]">
-                  <Wrench className="w-3.5 h-3.5 text-[var(--color-tangerine)]" aria-hidden="true" />
+                <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-[var(--accent-violet-deep)]">
+                  <Wrench className="w-3.5 h-3.5 text-[var(--accent-coral)]" aria-hidden="true" />
                   <span>
-                    {active.examTag} · {active.mode === 'cluster' ? 'Live Cluster' : 'Live YAML'}
+                    {active.examTag} · {active.domain} · {active.mode === 'cluster' ? 'Live Cluster' : 'YAML Fix'}
                   </span>
                 </div>
-                <h2 className="text-lg sm:text-xl font-bold text-[var(--color-ink)] leading-snug">
+                <h2 className="text-lg sm:text-xl font-bold text-[var(--ink-primary)] leading-snug">
                   {active.title}
                 </h2>
               </div>
@@ -221,31 +340,27 @@ export function ChallengesPanel() {
                 data-testid="challenge-status-badge"
                 className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold shrink-0 ${
                   validation.passed
-                    ? 'bg-[var(--color-confirm-soft)] border-[var(--color-confirm)] text-[var(--color-confirm)]'
-                    : 'bg-[var(--color-alert-soft)] border-[var(--color-alert)] text-[var(--color-alert)]'
+                    ? 'bg-[var(--semantic-confirm-soft)] border-[var(--semantic-confirm)] text-[var(--semantic-confirm)]'
+                    : 'bg-[var(--semantic-alert-soft)] border-[var(--semantic-alert)] text-[var(--semantic-alert)]'
                 }`}
               >
                 {validation.passed ? 'PASSED' : `${validation.passedCount}/${validation.totalCount}`}
               </span>
             </div>
 
-            {/* Symptom Box */}
-            <div className="p-3 rounded-xl bg-[var(--color-alert-soft)]/60 border border-[var(--color-alert-border)] text-xs space-y-1">
-              <div className="flex items-center gap-1.5 font-mono font-bold text-[var(--color-alert)] uppercase tracking-wide text-[10.5px]">
+            <div className="p-3 rounded-xl bg-[var(--semantic-alert-soft)] border border-[var(--semantic-alert-border)] text-xs space-y-1">
+              <div className="flex items-center gap-1.5 font-mono font-bold text-[var(--semantic-alert)] uppercase tracking-wide text-[10.5px]">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Symptom</span>
               </div>
-              <p className="text-[var(--color-ink)] leading-relaxed">{active.symptom}</p>
+              <p className="text-[var(--ink-primary)] leading-relaxed">{active.symptom}</p>
             </div>
 
-            <p className="text-[13.5px] leading-relaxed text-[var(--color-ink-body)]">
-              {active.mission}
-            </p>
+            <p className="text-[13.5px] leading-relaxed text-[var(--ink-body)]">{active.mission}</p>
 
-            {/* Instant Live Checkpoints */}
             <div className="space-y-2">
-              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--color-ink-muted)]">
-                Live Verification Checks ({validation.passedCount}/{validation.totalCount})
+              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                Verification Checks ({validation.passedCount}/{validation.totalCount})
               </div>
               <ul className="space-y-2" data-testid="challenge-checkpoints">
                 {validation.checks.map((chk) => (
@@ -253,26 +368,18 @@ export function ChallengesPanel() {
                     key={chk.id}
                     className={`p-2.5 rounded-xl border text-xs flex items-start gap-2.5 transition-colors ${
                       chk.passed
-                        ? 'bg-[var(--color-confirm-soft)]/65 border-[var(--color-confirm)]/60'
-                        : 'bg-[var(--color-canvas)] border-[var(--color-sand-strong)]'
+                        ? 'bg-[var(--semantic-confirm-soft)] border-[var(--semantic-confirm-border)]'
+                        : 'bg-[var(--surface-canvas)] border-[var(--border-subtle)]'
                     }`}
                   >
                     {chk.passed ? (
-                      <CheckCircle2
-                        className="w-4 h-4 text-[var(--color-confirm)] shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      />
+                      <CheckCircle2 className="w-4 h-4 text-[var(--semantic-confirm)] shrink-0 mt-0.5" />
                     ) : (
-                      <Circle
-                        className="w-4 h-4 text-[var(--color-ink-muted)] shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      />
+                      <Circle className="w-4 h-4 text-[var(--ink-muted)] shrink-0 mt-0.5" />
                     )}
                     <div className="min-w-0 space-y-0.5">
-                      <div className="font-bold text-[var(--color-ink)]">{chk.label}</div>
-                      <div className="text-[11.5px] font-mono text-[var(--color-ink-body)]">
-                        {chk.detail}
-                      </div>
+                      <div className="font-bold text-[var(--ink-primary)]">{chk.label}</div>
+                      <div className="text-[11.5px] font-mono text-[var(--ink-body)]">{chk.detail}</div>
                     </div>
                   </li>
                 ))}
@@ -280,92 +387,88 @@ export function ChallengesPanel() {
             </div>
 
             {showHint && (
-              <div className="p-3 rounded-xl bg-[var(--color-marigold-soft)]/70 border border-[var(--color-marigold)] text-xs text-[var(--color-ink)] leading-relaxed">
-                <strong className="font-bold">Hint:</strong> {active.hint}
+              <div className="p-3 rounded-xl bg-[var(--accent-coral-soft)] border border-[var(--accent-coral)]/30 text-xs text-[var(--ink-primary)] leading-relaxed">
+                <strong className="font-bold">Hint: </strong>
+                {active.hint}
               </div>
             )}
           </div>
 
-          {/* Actions Row */}
-          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--color-sand)]">
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--border-subtle)]">
             <button
               type="button"
               onClick={() => setShowHint((v) => !v)}
-              className="tactile-btn inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[var(--color-paper)] text-xs font-bold text-[var(--color-ink)]"
+              className="studio-btn inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold"
             >
-              <Lightbulb className="w-3.5 h-3.5 text-[var(--color-marigold-deep)]" aria-hidden="true" />
+              <Lightbulb className="w-3.5 h-3.5 text-[var(--accent-coral)]" />
               <span>{showHint ? 'Hide Hint' : 'Hint'}</span>
             </button>
-
             <button
               type="button"
               data-testid="challenge-solution-btn"
               onClick={handleApplySolution}
-              className="tactile-btn inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[var(--color-plum-soft)] text-xs font-bold text-[var(--color-ink)]"
+              className="studio-btn-primary inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[var(--color-plum-deep)]" aria-hidden="true" />
+              <Sparkles className="w-3.5 h-3.5" />
               <span>{active.mode === 'cluster' ? 'Auto-Fix & Rollout' : 'Apply Solution'}</span>
             </button>
-
             <button
               type="button"
               data-testid="challenge-reset-btn"
               onClick={handleReset}
-              className="tactile-btn inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[var(--color-paper)] text-xs font-semibold text-[var(--color-ink)]"
+              className="studio-btn inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold"
             >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
             </button>
           </div>
         </section>
 
-        {/* Right Pane: Editable YAML (+ Diff) OR Live Cluster Controls */}
-        <section className="xl:col-span-7 card-paper rounded-2xl overflow-hidden flex flex-col min-h-[420px]">
+        {/* Right: YAML Editor / Diff OR Live Cluster Controls */}
+        <section className="xl:col-span-7 studio-card rounded-2xl overflow-hidden flex flex-col min-h-[420px]">
           {active.mode === 'yaml' ? (
             <>
-              <div className="px-4 py-2.5 bg-[var(--color-cream)]/70 border-b border-[var(--color-sand)] flex items-center justify-between gap-2 shrink-0">
-                <div className="font-mono text-xs font-bold text-[var(--color-ink)] truncate">
+              <div className="px-4 py-2.5 bg-[var(--surface-code)] border-b border-[#2A2A35] flex items-center justify-between gap-2 shrink-0">
+                <div className="font-mono text-xs font-bold text-[#F4F4F8] truncate">
                   {active.fileName}
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {diffResult && (
-                    <button
-                      type="button"
-                      onClick={() => setShowDiff((d) => !d)}
-                      aria-pressed={showDiff}
-                      className={`h-8 px-2.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 transition-colors ${
-                        showDiff
-                          ? 'bg-[var(--color-plum-soft)] border-[var(--color-plum)] text-[var(--color-plum-deep)]'
-                          : 'bg-[var(--color-paper)] border-[var(--color-sand-strong)] text-[var(--color-ink-body)] hover:text-[var(--color-ink)]'
-                      }`}
-                    >
-                      <FileDiff className="w-3 h-3" aria-hidden="true" />
-                      <span>{showDiff ? 'Edit YAML' : 'View Diff'}</span>
-                      {diffResult.hasChanges && (
-                        <span className="font-mono text-[10px] tabular-nums">
-                          +{diffResult.added}/−{diffResult.removed}
-                        </span>
-                      )}
-                    </button>
-                  )}
-                </div>
+                {diffResult && (
+                  <button
+                    type="button"
+                    onClick={() => setShowDiff((d) => !d)}
+                    aria-pressed={showDiff}
+                    className={`h-8 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                      showDiff
+                        ? 'bg-[var(--accent-violet)] border-[var(--accent-violet)] text-white'
+                        : 'bg-[#1F1F29] border-[#343444] text-[#D4D4E0] hover:text-white'
+                    }`}
+                  >
+                    <FileDiff className="w-3 h-3" />
+                    <span>{showDiff ? 'Edit YAML' : 'View Diff'}</span>
+                    {diffResult.hasChanges && (
+                      <span className="font-mono text-[10px] tabular-nums">
+                        +{diffResult.added}/−{diffResult.removed}
+                      </span>
+                    )}
+                  </button>
+                )}
               </div>
 
               {showDiff && diffResult ? (
-                <div className="flex-1 overflow-auto stable-scroll py-2 font-mono text-[12px] leading-[1.68] bg-[var(--color-paper)]">
+                <div className="flex-1 overflow-auto py-2 font-mono text-[12px] leading-[1.68] bg-[var(--surface-code)] text-[#F4F4F8]">
                   {diffResult.lines.map((line, idx) => {
                     const cls =
                       line.kind === 'added'
-                        ? 'bg-[var(--color-confirm-soft)]/75 border-l-[3px] border-[var(--color-confirm)]'
+                        ? 'bg-[#059669]/25 border-l-[3px] border-[#10B981]'
                         : line.kind === 'removed'
-                        ? 'bg-[var(--color-alert-soft)]/75 border-l-[3px] border-[var(--color-alert)]'
+                        ? 'bg-[#DC2626]/25 border-l-[3px] border-[#EF4444]'
                         : 'border-l-[3px] border-transparent opacity-80';
                     return (
                       <div key={idx} className={`px-3 pl-[10px] flex items-start gap-2 ${cls}`}>
-                        <span className="w-5 text-right select-none text-[10.5px] text-[var(--color-ink-muted)] shrink-0">
+                        <span className="w-5 text-right select-none text-[10.5px] text-[#8B8BA0] shrink-0">
                           {line.oldLineNo ?? ''}
                         </span>
-                        <span className="w-5 text-right select-none text-[10.5px] text-[var(--color-ink-muted)] shrink-0">
+                        <span className="w-5 text-right select-none text-[10.5px] text-[#8B8BA0] shrink-0">
                           {line.newLineNo ?? ''}
                         </span>
                         <span className="w-3 text-center select-none font-bold shrink-0">
@@ -389,22 +492,21 @@ export function ChallengesPanel() {
                     }))
                   }
                   onKeyDown={handleTextareaKeyDown}
-                  className="flex-1 w-full p-3.5 font-mono text-[12px] leading-[1.52] bg-[var(--color-paper)] text-[var(--color-ink)] caret-[var(--color-tangerine)] resize-none focus:outline-none min-h-[380px]"
+                  className="flex-1 w-full p-4 font-mono text-[12.5px] leading-[1.58] bg-[var(--surface-code)] text-[#F4F4F8] caret-[#F95738] resize-none focus:outline-none min-h-[380px]"
                 />
               )}
             </>
           ) : (
-            <div className="p-4 sm:p-5 flex-1 flex flex-col gap-4 bg-[var(--color-paper)]">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--color-sand)]">
-                <div className="inline-flex items-center gap-2">
-                  <div className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-[var(--color-canvas)] border border-[var(--color-sand-strong)]">
-                    <span className="text-xs font-semibold text-[var(--color-ink-muted)]">Replicas</span>
+            <div className="p-5 flex-1 flex flex-col gap-4 bg-[var(--surface-card)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+                <div className="inline-flex items-center gap-2 flex-wrap">
+                  <div className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-subtle)]">
+                    <span className="text-xs font-semibold text-[var(--ink-muted)]">Replicas</span>
                     <button
                       type="button"
                       onClick={() => setClusterState((s) => scaleCluster(s, s.desiredReplicas - 1))}
                       disabled={clusterState.desiredReplicas <= 1}
-                      aria-label="Scale down challenge replicas"
-                      className="p-1 rounded bg-[var(--color-paper)] border border-[var(--color-btn-border)] disabled:opacity-40"
+                      className="p-1 rounded bg-white border border-[var(--border-strong)] disabled:opacity-40"
                     >
                       <Minus className="w-3 h-3" />
                     </button>
@@ -416,53 +518,50 @@ export function ChallengesPanel() {
                       data-testid="challenge-scale-up"
                       onClick={() => setClusterState((s) => scaleCluster(s, s.desiredReplicas + 1))}
                       disabled={clusterState.desiredReplicas >= 6}
-                      aria-label="Scale up challenge replicas"
-                      className="p-1 rounded bg-[var(--color-paper)] border border-[var(--color-btn-border)] disabled:opacity-40"
+                      className="p-1 rounded bg-white border border-[var(--border-strong)] disabled:opacity-40"
                     >
                       <Plus className="w-3 h-3" />
                     </button>
                   </div>
-
                   <button
                     type="button"
                     data-testid="challenge-rollout-btn"
                     onClick={() => setClusterState((s) => triggerRollingUpdate(s))}
-                    className="tactile-btn inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[var(--color-plum-soft)] text-xs font-bold text-[var(--color-ink)]"
+                    className="studio-btn inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold"
                   >
-                    <RefreshCw className="w-3.5 h-3.5 text-[var(--color-plum-deep)]" aria-hidden="true" />
+                    <RefreshCw className="w-3.5 h-3.5 text-[var(--accent-violet)]" />
                     <span>Rollout {clusterState.targetVersion === 'v1' ? 'v1 → v2' : 'v2 → v1'}</span>
                   </button>
                 </div>
-
                 <button
                   type="button"
                   onClick={() => setClusterState((s) => reconcileCluster(s))}
-                  className="tactile-btn inline-flex items-center h-9 px-3 rounded-xl bg-[var(--color-marigold)] text-xs font-bold text-[#1f120a]"
+                  className="studio-btn-primary inline-flex items-center h-9 px-3.5 rounded-lg text-xs font-semibold"
                 >
                   Step Loop
                 </button>
               </div>
 
               <div className="grid grid-cols-3 gap-2.5 text-center">
-                <div className="p-2.5 rounded-xl bg-[var(--color-canvas)] border border-[var(--color-sand-strong)]">
-                  <div className="text-[10.5px] font-mono uppercase text-[var(--color-ink-muted)]">Ready</div>
-                  <div className="text-base font-mono font-bold tabular-nums text-[var(--color-confirm)]">
+                <div className="p-3 rounded-xl bg-[var(--surface-canvas)] border border-[var(--border-subtle)]">
+                  <div className="text-[10.5px] font-mono uppercase text-[var(--ink-muted)]">Ready</div>
+                  <div className="text-base font-mono font-bold tabular-nums text-[var(--semantic-confirm)]">
                     {summary.readyCount}/{clusterState.desiredReplicas}
                   </div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[var(--color-canvas)] border border-[var(--color-sand-strong)]">
-                  <div className="text-[10.5px] font-mono uppercase text-[var(--color-ink-muted)]">Alerts</div>
+                <div className="p-3 rounded-xl bg-[var(--surface-canvas)] border border-[var(--border-subtle)]">
+                  <div className="text-[10.5px] font-mono uppercase text-[var(--ink-muted)]">Alerts</div>
                   <div
                     className={`text-base font-mono font-bold tabular-nums ${
-                      summary.alertCount > 0 ? 'text-[var(--color-alert)]' : 'text-[var(--color-ink)]'
+                      summary.alertCount > 0 ? 'text-[var(--semantic-alert)]' : 'text-[var(--ink-primary)]'
                     }`}
                   >
                     {summary.alertCount}
                   </div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[var(--color-canvas)] border border-[var(--color-sand-strong)]">
-                  <div className="text-[10.5px] font-mono uppercase text-[var(--color-ink-muted)]">Target</div>
-                  <div className="text-base font-mono font-bold text-[var(--color-plum-deep)]">
+                <div className="p-3 rounded-xl bg-[var(--surface-canvas)] border border-[var(--border-subtle)]">
+                  <div className="text-[10.5px] font-mono uppercase text-[var(--ink-muted)]">Target</div>
+                  <div className="text-base font-mono font-bold text-[var(--accent-violet-deep)]">
                     api:{clusterState.targetVersion}
                   </div>
                 </div>
@@ -476,11 +575,11 @@ export function ChallengesPanel() {
                     return (
                       <div
                         key={node.id}
-                        className="p-3 rounded-xl bg-[var(--color-canvas)] border border-[var(--color-sand-strong)] space-y-2"
+                        className="p-3 rounded-xl bg-[var(--surface-canvas)] border border-[var(--border-subtle)] space-y-2"
                       >
                         <div className="flex items-center justify-between text-xs font-mono font-bold">
-                          <span className="text-[var(--color-ink)]">{node.name}</span>
-                          <span className="text-[var(--color-confirm)]">Ready</span>
+                          <span className="text-[var(--ink-primary)]">{node.name}</span>
+                          <span className="text-[var(--semantic-confirm)]">Ready</span>
                         </div>
                         <div className="space-y-1.5">
                           {pods.map((pod) => (
@@ -488,10 +587,10 @@ export function ChallengesPanel() {
                               key={pod.id}
                               className={`px-2.5 py-2 rounded-lg border text-[11px] font-mono flex items-center justify-between gap-2 ${
                                 pod.phase === 'CrashLoopBackOff' || pod.phase === 'OOMKilled'
-                                  ? 'bg-[var(--color-alert-soft)] border-[var(--color-alert)] text-[var(--color-alert)]'
+                                  ? 'bg-[var(--semantic-alert-soft)] border-[var(--semantic-alert)] text-[var(--semantic-alert)]'
                                   : pod.ready
-                                  ? 'bg-[var(--color-confirm-soft)] border-[var(--color-confirm)] text-[var(--color-confirm)]'
-                                  : 'bg-[var(--color-marigold-soft)] border-[var(--color-marigold-deep)] text-[var(--color-marigold-deep)]'
+                                  ? 'bg-[var(--semantic-confirm-soft)] border-[var(--semantic-confirm)] text-[var(--semantic-confirm)]'
+                                  : 'bg-[var(--accent-coral-soft)] border-[var(--accent-coral)] text-[var(--accent-coral-deep)]'
                               }`}
                             >
                               <span className="truncate font-bold">{pod.name}</span>
@@ -499,7 +598,7 @@ export function ChallengesPanel() {
                             </div>
                           ))}
                           {pods.length === 0 && (
-                            <div className="text-[11px] text-[var(--color-ink-muted)] py-2 text-center">
+                            <div className="text-[11px] text-[var(--ink-muted)] py-2 text-center">
                               No pods scheduled
                             </div>
                           )}

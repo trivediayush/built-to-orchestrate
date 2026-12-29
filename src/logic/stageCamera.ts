@@ -52,13 +52,13 @@ export function getNodeVisualBounds(node: SceneNode) {
     ? 58
     : 46;
 
-  const baseLabelY = node.shape === 'tower' ? 70 : node.shape === 'kernel' ? 66 : 64;
+  const baseLabelY = node.shape === 'tower' ? 58 : node.shape === 'kernel' ? 54 : 54;
   const bottomExtent =
     node.status && node.statusLabel
-      ? baseLabelY + 54
+      ? baseLabelY + 42
       : node.sublabel
-      ? baseLabelY + 30
-      : baseLabelY + 14;
+      ? baseLabelY + 22
+      : baseLabelY + 12;
 
   return {
     minX: node.x - rx,
@@ -72,7 +72,7 @@ export function getNodeVisualBounds(node: SceneNode) {
  * Computes the ideal auto-framed SVG camera viewBox so:
  * - A 1-node intro step zooms IN warmly and prominently (like a hero spotlight)
  * - Adding 2nd, 3rd, 4th+ nodes smoothly zooms OUT and re-centers to frame all active
- *   nodes, labels, callouts, and curved edges with generous editorial breathing room.
+ *   nodes, labels, callouts, and curved edges with balanced 48px studio breathing room.
  */
 export function computeAutoCamera(
   nodes: SceneNode[],
@@ -107,36 +107,38 @@ export function computeAutoCamera(
 
     const dx = to.x - from.x;
     const dy = to.y - from.y;
-    const mx = (from.x + to.x) / 2;
-    const my = (from.y + to.y) / 2 - (Math.abs(dy) < 40 ? 22 : 0);
-    const labelHalfW = edge.label ? edge.label.length * 4 + 16 : 16;
-    const labelY = Math.abs(dx) < 55 && Math.abs(dy) > 90 ? my + 24 : my - 8;
+    const isSteep = Math.abs(dy) > 30 && Math.abs(dx) < 120;
+    const sideOffset = isSteep ? (dx >= 0 ? 48 : -48) : 0;
+    const mx = (from.x + to.x) / 2 + sideOffset;
+    const my = (from.y + to.y) / 2 - (Math.abs(dy) < 40 ? 24 : 0);
+    const labelHalfW = edge.label ? edge.label.length * 4 + 18 : 16;
 
     minX = Math.min(minX, mx - labelHalfW);
     maxX = Math.max(maxX, mx + labelHalfW);
-    minY = Math.min(minY, labelY - 18);
-    maxY = Math.max(maxY, labelY + 18);
+    minY = Math.min(minY, my - 24);
+    maxY = Math.max(maxY, my + 24);
   }
 
-  // Editorial breathing room around content (tighter when zoomed in on 1-2 nodes, comfortable when full)
-  const padX = nodes.length === 1 ? 68 : nodes.length === 2 ? 62 : 52;
-  const padY = nodes.length === 1 ? 46 : nodes.length === 2 ? 42 : 36;
+  const rawW = maxX - minX;
+  const rawH = maxY - minY;
+  const isTallStack = rawH > rawW * 0.85 && nodes.length >= 2;
 
-  const contentW = maxX - minX + padX * 2;
-  const contentH = maxY - minY + padY * 2;
+  // Balanced 48px studio breathing room; tighten side padding on tall vertical stacks
+  const padX = nodes.length === 1 ? 64 : isTallStack ? 36 : 48;
+  const padY = nodes.length === 1 ? 48 : isTallStack ? 40 : 48;
+
+  const contentW = rawW + padX * 2;
+  const contentH = rawH + padY * 2;
   const cx = (minX + maxX) / 2;
   const cy = (minY + maxY) / 2;
 
-  // Enforce comfortable min/max viewBox width so single-node steps feel hero-zoomed (~1.75x)
-  // without blowing up pixelation, and dense clusters never clip.
-  const minW = nodes.length === 1 ? 470 : nodes.length === 2 ? 560 : 620;
+  const minW = nodes.length === 1 ? 470 : isTallStack ? 520 : nodes.length === 2 ? 540 : 600;
   const maxW = 1040;
 
   let targetW = Math.max(contentW, contentH * aspectRatio);
   targetW = Math.max(minW, Math.min(maxW, targetW));
   let targetH = targetW / aspectRatio;
 
-  // If height still clips vertically after clamping width, expand cleanly to fit height
   if (contentH > targetH) {
     targetH = contentH;
     targetW = targetH * aspectRatio;

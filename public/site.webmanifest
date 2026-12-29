@@ -3,13 +3,13 @@
   "name": "Built to Orchestrate",
   "short_name": "Built to Orchestrate",
   "lang": "en",
-  "description": "Interactive visual guide to Linux, Networking, Load Balancing, Docker, Podman, Kubernetes (CKA & CKS), and Production Security in English, Hindi, and Spanish.",
+  "description": "Interactive visual guide to Linux, Networking, Load Balancing, Docker, Podman, Kubernetes (CKA & CKS), and Production Security.",
   "categories": ["education", "developer tools"],
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#fdf6e9",
-  "theme_color": "#fdf6e9",
+  "background_color": "#FAFAFB",
+  "theme_color": "#FAFAFB",
   "icons": [
     {
       "src": "/favicon.svg",

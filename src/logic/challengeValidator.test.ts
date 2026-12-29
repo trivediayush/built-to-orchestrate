@@ -5,8 +5,9 @@ import { reconcileCluster, scaleCluster, triggerRollingUpdate } from './clusterS
 import { validateTrafficSpikeClusterChallenge, validateYamlChallenge } from './challengeValidator';
 
 test('every YAML challenge fails on starter manifest and passes 100% on solution manifest', () => {
+  assert.equal(LAB_CHALLENGES.length, 15);
   const yamlChallenges = LAB_CHALLENGES.filter((c) => c.mode === 'yaml');
-  assert.ok(yamlChallenges.length >= 4);
+  assert.equal(yamlChallenges.length, 14);
 
   for (const ch of yamlChallenges) {
     assert.ok(ch.starterYaml && ch.solutionYaml, `${ch.id} must define starter & solution YAML`);
