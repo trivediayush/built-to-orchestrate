@@ -6,6 +6,7 @@ import { GitHubIcon } from './GitHubIcon';
 interface TopBarProps {
   activeView: AppView;
   onNavigate: (path: string) => void;
+  onPrefetchView?: (view: AppView) => void;
   onOpenSearch: () => void;
   onToggleMobileMenu: () => void;
   learnDefaultPath: string;
@@ -21,6 +22,7 @@ const NAV_ITEMS: Array<{ id: AppView; label: string; path?: string }> = [
 export function TopBar({
   activeView,
   onNavigate,
+  onPrefetchView,
   onOpenSearch,
   onToggleMobileMenu,
   learnDefaultPath,
@@ -65,6 +67,8 @@ export function TopBar({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(targetPath)}
+                onMouseEnter={() => onPrefetchView?.(item.id)}
+                onFocus={() => onPrefetchView?.(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative h-9 px-3 inline-flex items-center justify-center text-[13.5px] font-semibold whitespace-nowrap leading-none rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-violet)] ${
                   isActive
@@ -129,8 +133,10 @@ export function TopBar({
               key={item.id}
               type="button"
               onClick={() => onNavigate(targetPath)}
+              onMouseEnter={() => onPrefetchView?.(item.id)}
+              onFocus={() => onPrefetchView?.(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative h-full px-2 inline-flex items-center justify-center text-[11.5px] font-semibold whitespace-nowrap leading-none transition-colors ${
+              className={`relative h-full px-2 inline-flex items-center justify-center text-[11.5px] font-semibold whitespace-nowrap leading-none rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent-violet)] ${
                 isActive ? 'text-[var(--ink-primary)]' : 'text-[var(--ink-muted)]'
               }`}
             >

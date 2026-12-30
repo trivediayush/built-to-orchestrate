@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -50,7 +50,16 @@ export function CheatsheetsView({ initialSymptomId = null }: CheatsheetsViewProp
     }
   }, [initialSymptomId]);
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   // QoS Calculator state
   const [reqCpu, setReqCpu] = useState('250');
@@ -79,8 +88,10 @@ export function CheatsheetsView({ initialSymptomId = null }: CheatsheetsViewProp
   const handleCopy = (cmd: string) => {
     void navigator.clipboard?.writeText(cmd).catch(() => undefined);
     setCopiedCmd(cmd);
-    window.setTimeout(() => {
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
       setCopiedCmd((cur) => (cur === cmd ? null : cur));
+      copyTimerRef.current = null;
     }, 1400);
   };
 

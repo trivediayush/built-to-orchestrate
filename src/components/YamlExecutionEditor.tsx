@@ -116,6 +116,15 @@ export function YamlExecutionEditor({
   const activeLineRef = useRef<HTMLDivElement | null>(null);
   const modalActiveLineRef = useRef<HTMLDivElement | null>(null);
   const logScrollRef = useRef<HTMLDivElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const [highlightStart, highlightEnd] = activeRange;
   const lineBadge =
@@ -156,7 +165,11 @@ export function YamlExecutionEditor({
   const handleCopy = () => {
     void navigator.clipboard?.writeText(rawYaml).catch(() => undefined);
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1400);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 1400);
   };
 
   const handlePrimaryRun = () => {

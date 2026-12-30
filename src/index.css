@@ -156,6 +156,13 @@
   [role="tab"]:focus:not(:focus-visible) {
     outline: none;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  [role="tab"]:focus-visible {
+    outline: 2px solid var(--accent-violet);
+    outline-offset: 2px;
+  }
 }
 
 /* Crisp Studio Flat Elevation Surfaces (Zero Comic Shadows / Zero Paper Beige) */

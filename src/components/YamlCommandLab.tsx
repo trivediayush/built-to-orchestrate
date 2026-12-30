@@ -17,6 +17,7 @@ import { buildCommandDiffPreview } from '../logic/yamlDiff';
 import { IsometricStage } from './IsometricStage';
 import { StepTimeline } from './StepTimeline';
 import { YamlExecutionEditor } from './YamlExecutionEditor';
+import { ErrorBoundary } from './ErrorBoundary';
 
 interface YamlCommandLabProps {
   initialTemplateId?: YamlTemplateId | null;
@@ -163,8 +164,17 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const targetEl = e.target as HTMLElement | null;
+      const tag = targetEl?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        targetEl?.isContentEditable ||
+        Boolean(targetEl?.closest?.('.xterm'))
+      ) {
+        return;
+      }
       const hasMod = e.metaKey || e.ctrlKey || e.altKey;
       if (hasMod) return;
       if (e.key === 'ArrowRight') {
@@ -342,39 +352,46 @@ export function YamlCommandLab({ initialTemplateId = null, modeSwitcher }: YamlC
       <main className="flex-1 min-h-0 px-4 sm:px-6 lg:px-8 py-4 grid grid-cols-1 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] gap-5 lg:gap-6 xl:overflow-hidden">
         <div className="flex flex-col gap-3 min-w-0 min-h-0 xl:h-full">
           <div className="flex-1 min-h-[280px] xl:min-h-[240px] flex flex-col">
-            <IsometricStage
-              lessonId={`yaml-${templateId}-${commandId}`}
-              nodes={currentStep.nodes}
-              edges={currentStep.edges}
-              metrics={currentStep.metrics}
-              isPaused={isPaused}
-              isAutoPlaying={isAutoPlaying}
-              replayKey={replayKey}
-              highlightedNodeId={highlightedStageNodeId}
-              onHoverNode={setHoveredNodeId}
-              onTogglePause={() => {
-                setIsAutoPlaying(false);
-                setIsPaused((p) => !p);
-              }}
-              onToggleAutoPlay={handleToggleRun}
-              onReplay={() => {
-                setIsPaused(false);
-                setStepIndex(0);
-                setReplayKey((k) => k + 1);
-                setIsAutoPlaying(true);
-              }}
-              onPrevStep={() => {
-                setIsAutoPlaying(false);
-                setStepIndex((s) => Math.max(0, s - 1));
-              }}
-              onNextStep={() => {
-                setIsAutoPlaying(false);
-                setStepIndex((s) => Math.min(plan.steps.length - 1, s + 1));
-              }}
-              canPrevStep={clampedStep > 0}
-              canNextStep={clampedStep < plan.steps.length - 1}
-              stepCaption={`${plan.cliCommand} — Step ${clampedStep + 1}/${plan.steps.length}: ${currentStep.title}`}
-            />
+            <ErrorBoundary
+              compact
+              resetKey={`${templateId}:${commandId}:${clampedStep}`}
+              title="YAML diagram could not render"
+              description="Try resetting this diagram or reload the studio to continue."
+            >
+              <IsometricStage
+                lessonId={`yaml-${templateId}-${commandId}`}
+                nodes={currentStep.nodes}
+                edges={currentStep.edges}
+                metrics={currentStep.metrics}
+                isPaused={isPaused}
+                isAutoPlaying={isAutoPlaying}
+                replayKey={replayKey}
+                highlightedNodeId={highlightedStageNodeId}
+                onHoverNode={setHoveredNodeId}
+                onTogglePause={() => {
+                  setIsAutoPlaying(false);
+                  setIsPaused((p) => !p);
+                }}
+                onToggleAutoPlay={handleToggleRun}
+                onReplay={() => {
+                  setIsPaused(false);
+                  setStepIndex(0);
+                  setReplayKey((k) => k + 1);
+                  setIsAutoPlaying(true);
+                }}
+                onPrevStep={() => {
+                  setIsAutoPlaying(false);
+                  setStepIndex((s) => Math.max(0, s - 1));
+                }}
+                onNextStep={() => {
+                  setIsAutoPlaying(false);
+                  setStepIndex((s) => Math.min(plan.steps.length - 1, s + 1));
+                }}
+                canPrevStep={clampedStep > 0}
+                canNextStep={clampedStep < plan.steps.length - 1}
+                stepCaption={`${plan.cliCommand} — Step ${clampedStep + 1}/${plan.steps.length}: ${currentStep.title}`}
+              />
+            </ErrorBoundary>
           </div>
 
           <section className="pt-1 space-y-2 shrink-0">
