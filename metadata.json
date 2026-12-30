@@ -1,6 +1,6 @@
 {
   "name": "Built to Orchestrate",
-  "description": "Interactive visual learning platform for Linux, Networking, Load Balancing, Containers, Kubernetes (CKA & CKS), and Production Security — built for both engineers and beginners in English and Hindi.",
+  "description": "Interactive visual learning platform for Linux, Networking, Load Balancing, Containers, Kubernetes (CKA & CKS), and Production Security — built for both engineers and beginners.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }
