@@ -877,6 +877,10 @@ const StageSvgCanvas = memo(function StageSvgCanvas({
                 const shadow = getPrimitiveShadowDims(resolved.primitive);
                 const labelY = getPrimitiveLabelY(resolved.primitive);
                 const hasCrown = resolved.primitive === 'iso-cylinder' && isLeaderNode(node);
+                const topOffset = getPrimitiveTopOffset(resolved.primitive, hasCrown);
+                const hasLoadBar = typeof node.loadPercent === 'number';
+                const calloutY = hasLoadBar ? topOffset - 26 : topOffset - 16;
+                const loadBarY = topOffset - 11;
 
                 return (
                   <motion.g
@@ -963,16 +967,11 @@ const StageSvgCanvas = memo(function StageSvgCanvas({
                       <g
                         className="iso-node-body"
                         data-primitive={resolved.primitive}
-                        data-glyph={resolved.glyph}
                       >
                         {renderIsoPrimitive(node, resolved, idPrefix, isPaused)}
 
                         {node.callout && (
-                          <g
-                            transform={`translate(0, ${
-                              hasCrown ? -58 : resolved.primitive === 'iso-globe' ? -54 : -48
-                            })`}
-                          >
+                          <g transform={`translate(0, ${calloutY})`}>
                             <rect
                               x={-(node.callout.length * 3.5 + 11)}
                               y="-11"
@@ -997,8 +996,8 @@ const StageSvgCanvas = memo(function StageSvgCanvas({
                           </g>
                         )}
 
-                        {typeof node.loadPercent === 'number' && (
-                          <g transform={`translate(-36, ${node.callout ? -34 : -44})`}>
+                        {hasLoadBar && (
+                          <g transform={`translate(-36, ${loadBarY})`}>
                             <rect x="0" y="0" width="72" height="9.5" rx="4.75" fill="#F2F2F6" stroke={ISO_STROKE} strokeWidth="1" />
                             <motion.rect
                               x="2"
@@ -1008,7 +1007,7 @@ const StageSvgCanvas = memo(function StageSvgCanvas({
                               initial={false}
                               animate={{
                                 width: loadWidth,
-                                fill: node.loadPercent >= 85 ? '#DC2626' : '#F95738',
+                                fill: node.loadPercent! >= 85 ? '#DC2626' : '#F95738',
                               }}
                               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                             />

@@ -1,5 +1,6 @@
 import { Menu, Search, Star } from 'lucide-react';
 import type { AppView } from '../types/course';
+import { BrandMark } from './BrandMark';
 import { GitHubIcon } from './GitHubIcon';
 
 interface TopBarProps {
@@ -44,36 +45,7 @@ export function TopBar({
             onClick={() => onNavigate('/')}
             className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-violet)] rounded-lg"
           >
-            <svg
-              width="26"
-              height="26"
-              viewBox="0 0 32 32"
-              fill="none"
-              aria-hidden="true"
-              className="w-6 h-6 shrink-0"
-            >
-              <polygon
-                points="16,3 28,9.5 16,16 4,9.5"
-                fill="#F95738"
-                stroke="#111116"
-                strokeWidth="1.9"
-                strokeLinejoin="round"
-              />
-              <polygon
-                points="4,9.5 16,16 16,29 4,22.5"
-                fill="#6D28D9"
-                stroke="#111116"
-                strokeWidth="1.9"
-                strokeLinejoin="round"
-              />
-              <polygon
-                points="28,9.5 16,16 16,29 28,22.5"
-                fill="#D91E75"
-                stroke="#111116"
-                strokeWidth="1.9"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <BrandMark size={28} className="w-7 h-7 shrink-0" />
             <span className="font-[var(--font-display)] text-[15px] sm:text-[16.5px] font-bold tracking-tight text-[var(--ink-primary)] leading-none">
               Built to Orchestrate
             </span>

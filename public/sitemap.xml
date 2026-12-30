@@ -2,392 +2,392 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://built-to-orchestrate.vercel.app/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/curriculum</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/labs/yaml</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/labs/cluster</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/labs/lb</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/labs/incidents</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/compare</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/runbooks</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/linux-kernel-syscalls</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/linux-processes-signals</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/linux-users-permissions-ssh</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/linux-filesystem-permissions</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/linux-memory-virtual-io</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/linux-troubleshooting-tools</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/linux-osi-tcp-ip</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/linux-tcp-tls-handshake</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/linux-dns-arp-bgp</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/linux-netns-veth-bridges</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/linux-iptables-nat-ebpf</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/lb-fundamentals-l4-l7</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/lb-algorithms-internals</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/lb-health-checks-failover</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/lb-session-tls-sticky</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/lb-rate-limiting-backpressure</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/lb-global-anycast-k8s</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/namespaces-isolation</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/cgroups-limits</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/overlayfs-layers</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/capabilities-seccomp-apparmor</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/docker-vs-podman</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/oci-lifecycle</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/buildkit-multistage</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/container-networking-volumes</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/kubectl-apply-anatomy</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/etcd-raft-backup-restore</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/reconciliation-loop</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/cluster-bootstrap-kubeadm-upgrades</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/scheduler-placement</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/taints-tolerations-affinity</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/topology-spread-priority</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/resource-quotas-limitranges</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/worker-node-internals</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/pod-scaling-replicasets</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/rolling-updates</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/statefulsets-daemonsets-jobs</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/hpa-cluster-autoscaling</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/cni-pod-networking</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/services-kubeproxy-coredns</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/k8s-lb-ingress-traffic</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/ingress-gateway-api</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/dns-service-discovery</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/network-policies</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/volumes-pv-pvc-csi</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/configmaps-secrets-projected</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/volume-snapshots-reclaim</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/pod-probes-crashloop</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/node-controlplane-troubleshooting</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/cilium-ebpf-service-mesh</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/ebpf-internals-xdp-tc</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/k3s-vs-kind</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/eks-vs-aks-cloud</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/gitops-helm-operators</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/observability-metrics-logs-traces</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/multi-cluster-dr-failover</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/finops-capacity-rightsizing</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/production-readiness-architecture</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/rbac-serviceaccounts</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/api-server-hardening-tls</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/pod-security-admission</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/supply-chain-sbom-cosign</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/runtime-security-falco-sandboxes</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/secrets-kms-vault-external-secrets</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/zero-trust-spiffe-mtls-egress</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/incident-response-forensics-k8s</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/crds-operators-reconcile</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/progressive-delivery-canary-rollbacks</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/zero-downtime-upgrades-drain-pdb</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://built-to-orchestrate.vercel.app/lesson/gpu-scheduling-dra-ai-workloads</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
 </urlset>

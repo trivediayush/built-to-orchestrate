@@ -1,8 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#FDF7EC" />
-  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#2D1E17" stroke-width="3" />
-  <polygon points="32,12 52,23 32,34 12,23" fill="#F5B429" stroke="#2D1E17" stroke-width="2.6" stroke-linejoin="round" />
-  <polygon points="12,23 32,34 32,53 12,42" fill="#EC6C26" stroke="#2D1E17" stroke-width="2.6" stroke-linejoin="round" />
-  <polygon points="52,23 32,34 32,53 52,42" fill="#7D3B6E" stroke="#2D1E17" stroke-width="2.6" stroke-linejoin="round" />
-  <circle cx="32" cy="23" r="4" fill="#FFFDF8" stroke="#2D1E17" stroke-width="2" />
+  <!-- Studio Light Squircle Frame -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#FFFFFF" stroke="#111116" stroke-width="3" />
+
+  <!-- Orchestration Mesh Links (connecting 3 nodes to central control core) -->
+  <path d="M32 22V33M21 40L32 33M43 40L32 33" stroke="#111116" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Top Node (Coral — Control / API) -->
+  <polygon points="32,10 42,15.5 32,21 22,15.5" fill="#F95738" stroke="#111116" stroke-width="2.4" stroke-linejoin="round" />
+  <polygon points="22,15.5 32,21 32,26.5 22,21" fill="#D94126" stroke="#111116" stroke-width="2.4" stroke-linejoin="round" />
+  <polygon points="42,15.5 32,21 32,26.5 42,21" fill="#FF7B5E" stroke="#111116" stroke-width="2.4" stroke-linejoin="round" />
+
+  <!-- Bottom-Left Node (Electric Violet — Network / Mesh) -->
+  <polygon points="19,34 29,39.5 19,45 9,39.5" fill="#7C3AED" stroke="#111116" stroke-width="2.4" stroke-linejoin="round" />
+  <polygon points="9,39.5 19,45 19,50.5 9,45" fill="#5B21B6" stroke="#111116" stroke-width="2.4" stroke-linejoin="round" />
+  <polygon points="29,39.5 19,45 19,50.5 29,45" fill="#A78BFA" stroke="#111116" stroke-width="2.4" stroke-linejoin="round" />
+
+  <!-- Bottom-Right Node (Emerald — Healthy / Ready Workload) -->
+  <polygon points="45,34 55,39.5 45,45 35,39.5" fill="#10B981" stroke="#111116" stroke-width="2.4" stroke-linejoin="round" />
+  <polygon points="35,39.5 45,45 45,50.5 35,45" fill="#047857" stroke="#111116" stroke-width="2.4" stroke-linejoin="round" />
+  <polygon points="55,39.5 45,45 45,50.5 55,45" fill="#34D399" stroke="#111116" stroke-width="2.4" stroke-linejoin="round" />
+
+  <!-- Central Orchestration Hub Core -->
+  <circle cx="32" cy="33" r="5" fill="#FFFFFF" stroke="#111116" stroke-width="2.6" />
 </svg>
