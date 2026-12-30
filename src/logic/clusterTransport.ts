@@ -367,7 +367,26 @@ export class LocalClusterTransport implements ClusterTransport {
 }
 
 /**
+ * Validates that a configured remote cluster PTY endpoint uses strictly `ws://` or `wss://`.
+ */
+export function parseSafeClusterWsUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'ws:' && parsed.protocol !== 'wss:') {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
  * WebSocket PTY transport for real remote k3s / vcluster sessions when `VITE_CLUSTER_WS_URL` is configured.
+ * Strictly accepts `ws://` or `wss://` URLs and falls back cleanly to local simulation if connection fails.
  */
 export class WebSocketClusterTransport implements ClusterTransport {
   readonly mode = 'remote' as const;
@@ -377,54 +396,111 @@ export class WebSocketClusterTransport implements ClusterTransport {
   private ws: WebSocket | null = null;
   private handlers: ClusterTransportHandlers | null = null;
   private scenario: ClusterScenarioId;
+  private fallback: LocalClusterTransport | null = null;
+  private disposed = false;
 
   constructor(url: string, initialScenario: ClusterScenarioId = 'default') {
-    this.url = url;
+    const safeUrl = parseSafeClusterWsUrl(url);
+    this.url = safeUrl ?? '';
     this.scenario = initialScenario;
+  }
+
+  private activateLocalFallback(reason: string) {
+    if (this.disposed || this.fallback || !this.handlers) return;
+    this.cleanupSocket();
+    const handlers = this.handlers;
+    handlers.onData(
+      `\r\n${ANSI.crimson}${reason}${ANSI.reset}\r\n${ANSI.muted}Switching to Local Cluster Engine...${ANSI.reset}\r\n\r\n`
+    );
+    const local = new LocalClusterTransport(this.scenario);
+    this.fallback = local;
+    local.connect(handlers);
+  }
+
+  private cleanupSocket() {
+    if (!this.ws) return;
+    this.ws.onopen = null;
+    this.ws.onmessage = null;
+    this.ws.onerror = null;
+    this.ws.onclose = null;
+    try {
+      this.ws.close();
+    } catch {
+      // Ignore close errors on already-failed sockets
+    }
+    this.ws = null;
   }
 
   connect(handlers: ClusterTransportHandlers) {
     this.handlers = handlers;
+    this.disposed = false;
     handlers.onStateChange(createClusterScenario(this.scenario));
+
+    if (!this.url) {
+      this.activateLocalFallback('Invalid remote cluster WebSocket URL (must use ws:// or wss://).');
+      return;
+    }
+
     handlers.onConnectionChange?.('connecting');
+    let opened = false;
     try {
       const ws = new WebSocket(this.url);
       this.ws = ws;
       ws.onopen = () => {
+        if (this.disposed || this.ws !== ws) return;
+        opened = true;
         handlers.onConnectionChange?.('connected');
         handlers.onData(
           `${ANSI.emerald}Connected to remote cluster PTY (${this.url})${ANSI.reset}\r\n`
         );
       };
       ws.onmessage = (ev) => {
+        if (this.disposed || this.ws !== ws) return;
         if (typeof ev.data === 'string') {
           handlers.onData(ev.data);
         }
       };
       ws.onerror = () => {
+        if (this.disposed || this.ws !== ws) return;
+        if (!opened) {
+          this.activateLocalFallback(`Could not reach remote cluster PTY at ${this.url}.`);
+          return;
+        }
         handlers.onConnectionChange?.('disconnected');
         handlers.onData(
           `\r\n${ANSI.crimson}WebSocket error connecting to ${this.url}.${ANSI.reset}\r\n`
         );
       };
       ws.onclose = () => {
+        if (this.disposed || this.ws !== ws) return;
+        if (!opened) {
+          this.activateLocalFallback(`Remote cluster PTY connection closed before opening (${this.url}).`);
+          return;
+        }
         handlers.onConnectionChange?.('disconnected');
       };
     } catch (err) {
-      handlers.onConnectionChange?.('disconnected');
-      handlers.onData(
-        `${ANSI.crimson}Failed to open WebSocket: ${err instanceof Error ? err.message : String(err)}${ANSI.reset}\r\n`
+      this.activateLocalFallback(
+        `Failed to open WebSocket: ${err instanceof Error ? err.message : String(err)}`
       );
     }
   }
 
   sendInput(data: string) {
+    if (this.fallback) {
+      this.fallback.sendInput(data);
+      return;
+    }
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'stdin', data }));
     }
   }
 
   resize(cols: number, rows: number) {
+    if (this.fallback) {
+      this.fallback.resize(cols, rows);
+      return;
+    }
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'resize', cols, rows }));
     }
@@ -432,6 +508,10 @@ export class WebSocketClusterTransport implements ClusterTransport {
 
   reset(scenario: ClusterScenarioId) {
     this.scenario = scenario;
+    if (this.fallback) {
+      this.fallback.reset(scenario);
+      return;
+    }
     this.handlers?.onStateChange(createClusterScenario(scenario));
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'reset', scenario }));
@@ -439,21 +519,18 @@ export class WebSocketClusterTransport implements ClusterTransport {
   }
 
   dispose() {
-    if (this.ws) {
-      this.ws.onopen = null;
-      this.ws.onmessage = null;
-      this.ws.onerror = null;
-      this.ws.onclose = null;
-      this.ws.close();
-      this.ws = null;
+    this.disposed = true;
+    this.cleanupSocket();
+    if (this.fallback) {
+      this.fallback.dispose();
+      this.fallback = null;
     }
     this.handlers = null;
   }
 }
 
 export function getConfiguredClusterWsUrl(): string | null {
-  const url = import.meta.env.VITE_CLUSTER_WS_URL;
-  return typeof url === 'string' && url.trim().length > 0 ? url.trim() : null;
+  return parseSafeClusterWsUrl(import.meta.env.VITE_CLUSTER_WS_URL);
 }
 
 export function createClusterTransport(scenario: ClusterScenarioId = 'default'): ClusterTransport {

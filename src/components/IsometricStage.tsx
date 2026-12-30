@@ -618,10 +618,8 @@ const StageSvgCanvas = memo(function StageSvgCanvas({
                 const shadow = getPrimitiveShadowDims(resolved.primitive);
                 const labelY = getPrimitiveLabelY(resolved.primitive);
                 const hasCrown = resolved.primitive === 'iso-cylinder' && isLeaderNode(node);
-                const topOffset = getPrimitiveTopOffset(resolved.primitive, hasCrown);
                 const hasLoadBar = typeof node.loadPercent === 'number';
-                const calloutY = hasLoadBar ? topOffset - 26 : topOffset - 16;
-                const loadBarY = topOffset - 11;
+                const { calloutY, loadBarY } = getNodeBadgeOffsets(resolved.primitive, hasCrown, hasLoadBar);
 
                 return (
                   <motion.g

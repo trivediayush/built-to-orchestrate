@@ -1,9 +1,10 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Route, Switch, useLocation, useRoute } from 'wouter';
 import { Check, Link2, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { ALL_LESSONS, COURSE_MODULES, LESSON_MAP } from './data/courseCatalog';
 import { CHEATSHEET_GROUPS } from './data/cheatsheets';
 import { LAB_CHALLENGES } from './data/challenges';
+import { DIAGNOSTIC_RUNBOOKS } from './data/runbooks';
 import { PLATFORMS, PLATFORM_MAP } from './data/platforms';
 import {
   getAdjacentLesson,
@@ -15,7 +16,7 @@ import {
   type SearchHit,
 } from './logic/courseEngine';
 import { useDocumentMeta } from './hooks/useDocumentMeta';
-import type { YamlTemplateId } from './logic/yamlCommandSimulator';
+import { YAML_TEMPLATE_MAP, type YamlTemplateId } from './logic/yamlCommandSimulator';
 import type { AppView, PlatformId } from './types/course';
 import type { LabMode } from './components/ClusterLabView';
 import { TopBar } from './components/TopBar';
@@ -23,22 +24,48 @@ import { CourseSidebar, type SidebarFilter } from './components/CourseSidebar';
 import { SearchModal } from './components/SearchModal';
 import { StepTimeline } from './components/StepTimeline';
 import { StepInspector } from './components/StepInspector';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
-const ExploreView = lazy(() =>
-  import('./components/ExploreView').then((m) => ({ default: m.ExploreView }))
-);
-const IsometricStage = lazy(() =>
-  import('./components/IsometricStage').then((m) => ({ default: m.IsometricStage }))
-);
-const PlatformCompareView = lazy(() =>
-  import('./components/PlatformCompareView').then((m) => ({ default: m.PlatformCompareView }))
-);
-const ClusterLabView = lazy(() =>
-  import('./components/ClusterLabView').then((m) => ({ default: m.ClusterLabView }))
-);
-const CheatsheetsView = lazy(() =>
-  import('./components/CheatsheetsView').then((m) => ({ default: m.CheatsheetsView }))
-);
+const loadExploreView = () =>
+  import('./components/ExploreView').then((m) => ({ default: m.ExploreView }));
+const loadIsometricStage = () =>
+  import('./components/IsometricStage').then((m) => ({ default: m.IsometricStage }));
+const loadPlatformCompareView = () =>
+  import('./components/PlatformCompareView').then((m) => ({ default: m.PlatformCompareView }));
+const loadClusterLabView = () =>
+  import('./components/ClusterLabView').then((m) => ({ default: m.ClusterLabView }));
+const loadCheatsheetsView = () =>
+  import('./components/CheatsheetsView').then((m) => ({ default: m.CheatsheetsView }));
+
+const ExploreView = lazy(loadExploreView);
+const IsometricStage = lazy(loadIsometricStage);
+const PlatformCompareView = lazy(loadPlatformCompareView);
+const ClusterLabView = lazy(loadClusterLabView);
+const CheatsheetsView = lazy(loadCheatsheetsView);
+
+const VALID_CHALLENGE_IDS = new Set(LAB_CHALLENGES.map((c) => c.id));
+const VALID_RUNBOOK_IDS = new Set(DIAGNOSTIC_RUNBOOKS.map((r) => r.id));
+
+function prefetchViewChunk(view: AppView) {
+  switch (view) {
+    case 'learn':
+      void loadIsometricStage();
+      break;
+    case 'lab':
+      void loadClusterLabView();
+      break;
+    case 'compare':
+      void loadPlatformCompareView();
+      break;
+    case 'cheatsheets':
+      void loadCheatsheetsView();
+      break;
+    case 'explore':
+    default:
+      void loadExploreView();
+      break;
+  }
+}
 
 function ViewChunkFallback() {
   return (
@@ -199,11 +226,13 @@ export default function App() {
       ? 'challenges'
       : 'yaml-trace';
 
-  const activeIncidentId = isLabsIncidentId
+  const rawIncidentId = isLabsIncidentId
     ? labsIncidentIdParams?.incidentId ?? null
     : isIncidentDirect
     ? incidentDirectParams?.incidentId ?? null
     : null;
+  const activeIncidentId =
+    rawIncidentId && VALID_CHALLENGE_IDS.has(rawIncidentId) ? rawIncidentId : null;
 
   const comparePair = useMemo(
     () => parseCompareSlug(isComparePair ? comparePairParams?.pair : undefined, VALID_PLATFORM_IDS),
@@ -221,8 +250,37 @@ export default function App() {
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [replayKey, setReplayKey] = useState(1);
   const [shareLinkCopied, setShareLinkCopied] = useState(false);
+  const shareTimerRef = useRef<number | null>(null);
   const [completedLessonIds, setCompletedLessonIds] = useState<Set<string>>(() => loadCompletedLessons());
   const [solvedChallengeCount, setSolvedChallengeCount] = useState<number>(() => loadSolvedChallengeCount());
+
+  // Idle route chunk prefetch so tab switches feel instant
+  useEffect(() => {
+    const warm = () => {
+      void loadIsometricStage();
+      void loadClusterLabView();
+      void loadPlatformCompareView();
+      void loadCheatsheetsView();
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warm, { timeout: 2500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const tid = window.setTimeout(warm, 1400);
+    return () => window.clearTimeout(tid);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
+      }
+    };
+  }, []);
 
   const showRuntimeSwitcher = useMemo(() => lessonHasRuntimeOverrides(activeLesson), [activeLesson]);
   const effectivePlatform: PlatformId =
@@ -296,7 +354,9 @@ export default function App() {
     (path: string) => {
       setMobileMenuOpen(false);
       setIsAutoPlaying(false);
-      setLocation(path);
+      startTransition(() => {
+        setLocation(path);
+      });
     },
     [setLocation]
   );
@@ -351,7 +411,11 @@ export default function App() {
     const shareUrl = `${window.location.origin}/learn/${activeLesson.id}/${clampedStepIndex + 1}`;
     void navigator.clipboard?.writeText(shareUrl).catch(() => undefined);
     setShareLinkCopied(true);
-    window.setTimeout(() => setShareLinkCopied(false), 1500);
+    if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
+    shareTimerRef.current = window.setTimeout(() => {
+      setShareLinkCopied(false);
+      shareTimerRef.current = null;
+    }, 1500);
   }, [activeLesson.id, clampedStepIndex]);
 
   const handleResetProgress = useCallback(() => {
@@ -386,8 +450,17 @@ export default function App() {
         return;
       }
       if (isSearchOpen) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const targetEl = e.target as HTMLElement | null;
+      const tag = targetEl?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        targetEl?.isContentEditable ||
+        Boolean(targetEl?.closest?.('.xterm'))
+      ) {
+        return;
+      }
       const hasMod = e.metaKey || e.ctrlKey || e.altKey;
 
       if (activeView === 'learn') {
@@ -438,6 +511,7 @@ export default function App() {
       <TopBar
         activeView={activeView}
         onNavigate={navigate}
+        onPrefetchView={prefetchViewChunk}
         onOpenSearch={() => setIsSearchOpen(true)}
         onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
         learnDefaultPath={`/learn/${activeLesson.id}/${clampedStepIndex + 1}`}
@@ -486,6 +560,7 @@ export default function App() {
         </div>
       )}
 
+      <ErrorBoundary resetKey={location}>
       <Switch>
         {/* HOME / HERO */}
         <Route path="/">
@@ -608,28 +683,35 @@ export default function App() {
                 )}
               </header>
 
-              <Suspense fallback={<div className="studio-card rounded-2xl flex-1 min-h-[300px]" />}>
-                <IsometricStage
-                  lessonId={activeLesson.id}
-                  nodes={resolvedScene.nodes}
-                  edges={currentStep.edges}
-                  metrics={resolvedScene.metrics}
-                  isPaused={isPaused || mobileMenuOpen || isSearchOpen}
-                  isAutoPlaying={isAutoPlaying}
-                  replayKey={replayKey}
-                  onTogglePause={() => {
-                    setIsAutoPlaying(false);
-                    setIsPaused((p) => !p);
-                  }}
-                  onToggleAutoPlay={handleToggleAutoPlay}
-                  onReplay={handleReplay}
-                  onPrevStep={handlePrevStep}
-                  onNextStep={handleNextStep}
-                  canPrevStep={clampedStepIndex > 0}
-                  canNextStep={clampedStepIndex < activeLesson.steps.length - 1 || Boolean(nextLesson)}
-                  stepCaption={`${activeLesson.title} — Step ${clampedStepIndex + 1}/${activeLesson.steps.length}: ${currentStep.shortLabel}`}
-                />
-              </Suspense>
+              <ErrorBoundary
+                compact
+                resetKey={`${activeLesson.id}:${clampedStepIndex}`}
+                title="Diagram could not render"
+                description="Try resetting this diagram or reload the studio to continue the lesson."
+              >
+                <Suspense fallback={<div className="studio-card rounded-2xl flex-1 min-h-[300px]" />}>
+                  <IsometricStage
+                    lessonId={activeLesson.id}
+                    nodes={resolvedScene.nodes}
+                    edges={currentStep.edges}
+                    metrics={resolvedScene.metrics}
+                    isPaused={isPaused || mobileMenuOpen || isSearchOpen}
+                    isAutoPlaying={isAutoPlaying}
+                    replayKey={replayKey}
+                    onTogglePause={() => {
+                      setIsAutoPlaying(false);
+                      setIsPaused((p) => !p);
+                    }}
+                    onToggleAutoPlay={handleToggleAutoPlay}
+                    onReplay={handleReplay}
+                    onPrevStep={handlePrevStep}
+                    onNextStep={handleNextStep}
+                    canPrevStep={clampedStepIndex > 0}
+                    canNextStep={clampedStepIndex < activeLesson.steps.length - 1 || Boolean(nextLesson)}
+                    stepCaption={`${activeLesson.title} — Step ${clampedStepIndex + 1}/${activeLesson.steps.length}: ${currentStep.shortLabel}`}
+                  />
+                </Suspense>
+              </ErrorBoundary>
 
               <StepTimeline
                 steps={activeLesson.steps}
@@ -663,57 +745,75 @@ export default function App() {
 
         {/* LABS & INCIDENTS — explicit routes ordered most-specific first before fallback */}
         <Route path="/labs/yaml/:templateId">
-          {(params) => (
-            <div className="flex-1 min-h-0 flex flex-col xl:overflow-hidden">
-              <Suspense fallback={<ViewChunkFallback />}>
-                <ClusterLabView
-                  initialPlatform={labPlatform}
-                  initialTemplateId={params.templateId as YamlTemplateId}
-                  initialChallengeId={null}
-                  mode="yaml-trace"
-                  onModeChange={handleLabModeChange}
-                  onSelectChallenge={(id) => navigate(`/labs/incidents/${id}`)}
-                  onSolvedCountChange={setSolvedChallengeCount}
-                />
-              </Suspense>
-            </div>
-          )}
+          {(params) => {
+            const validTemplateId =
+              params.templateId && params.templateId in YAML_TEMPLATE_MAP
+                ? (params.templateId as YamlTemplateId)
+                : null;
+            return (
+              <div className="flex-1 min-h-0 flex flex-col xl:overflow-hidden">
+                <Suspense fallback={<ViewChunkFallback />}>
+                  <ClusterLabView
+                    initialPlatform={labPlatform}
+                    initialTemplateId={validTemplateId}
+                    initialChallengeId={null}
+                    mode="yaml-trace"
+                    onModeChange={handleLabModeChange}
+                    onSelectChallenge={(id) => navigate(`/labs/incidents/${id}`)}
+                    onSolvedCountChange={setSolvedChallengeCount}
+                  />
+                </Suspense>
+              </div>
+            );
+          }}
         </Route>
 
         <Route path="/labs/incidents/:incidentId">
-          {(params) => (
-            <div>
-              <Suspense fallback={<ViewChunkFallback />}>
-                <ClusterLabView
-                  initialPlatform={labPlatform}
-                  initialTemplateId={null}
-                  initialChallengeId={params.incidentId}
-                  mode="challenges"
-                  onModeChange={handleLabModeChange}
-                  onSelectChallenge={(id) => navigate(`/labs/incidents/${id}`)}
-                  onSolvedCountChange={setSolvedChallengeCount}
-                />
-              </Suspense>
-            </div>
-          )}
+          {(params) => {
+            const validIncidentId =
+              params.incidentId && VALID_CHALLENGE_IDS.has(params.incidentId)
+                ? params.incidentId
+                : null;
+            return (
+              <div>
+                <Suspense fallback={<ViewChunkFallback />}>
+                  <ClusterLabView
+                    initialPlatform={labPlatform}
+                    initialTemplateId={null}
+                    initialChallengeId={validIncidentId}
+                    mode="challenges"
+                    onModeChange={handleLabModeChange}
+                    onSelectChallenge={(id) => navigate(`/labs/incidents/${id}`)}
+                    onSolvedCountChange={setSolvedChallengeCount}
+                  />
+                </Suspense>
+              </div>
+            );
+          }}
         </Route>
 
         <Route path="/incidents/:incidentId">
-          {(params) => (
-            <div>
-              <Suspense fallback={<ViewChunkFallback />}>
-                <ClusterLabView
-                  initialPlatform={labPlatform}
-                  initialTemplateId={null}
-                  initialChallengeId={params.incidentId}
-                  mode="challenges"
-                  onModeChange={handleLabModeChange}
-                  onSelectChallenge={(id) => navigate(`/labs/incidents/${id}`)}
-                  onSolvedCountChange={setSolvedChallengeCount}
-                />
-              </Suspense>
-            </div>
-          )}
+          {(params) => {
+            const validIncidentId =
+              params.incidentId && VALID_CHALLENGE_IDS.has(params.incidentId)
+                ? params.incidentId
+                : null;
+            return (
+              <div>
+                <Suspense fallback={<ViewChunkFallback />}>
+                  <ClusterLabView
+                    initialPlatform={labPlatform}
+                    initialTemplateId={null}
+                    initialChallengeId={validIncidentId}
+                    mode="challenges"
+                    onModeChange={handleLabModeChange}
+                    onSelectChallenge={(id) => navigate(`/labs/incidents/${id}`)}
+                    onSolvedCountChange={setSolvedChallengeCount}
+                  />
+                </Suspense>
+              </div>
+            );
+          }}
         </Route>
 
         <Route path="/labs/:tab">
@@ -766,7 +866,15 @@ export default function App() {
         {/* INTERACTIVE RUNBOOKS */}
         <Route path="/runbooks/:category?">
           <Suspense fallback={<ViewChunkFallback />}>
-            <CheatsheetsView initialSymptomId={isRunbooksCat ? runbooksCatParams?.category ?? null : null} />
+            <CheatsheetsView
+              initialSymptomId={
+                isRunbooksCat &&
+                runbooksCatParams?.category &&
+                VALID_RUNBOOK_IDS.has(runbooksCatParams.category)
+                  ? runbooksCatParams.category
+                  : null
+              }
+            />
           </Suspense>
         </Route>
 
@@ -789,6 +897,7 @@ export default function App() {
           </Suspense>
         </Route>
       </Switch>
+      </ErrorBoundary>
 
       <SearchModal
         isOpen={isSearchOpen}

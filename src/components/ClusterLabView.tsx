@@ -1,13 +1,52 @@
-import { useState } from 'react';
+import { Suspense, lazy, startTransition, useEffect, useState } from 'react';
 import { GitFork, Layers, Terminal, Wrench } from 'lucide-react';
 import type { PlatformId } from '../types/course';
 import type { YamlTemplateId } from '../logic/yamlCommandSimulator';
-import { YamlCommandLab } from './YamlCommandLab';
-import { ChallengesPanel } from './ChallengesPanel';
-import { ClusterTerminalWorkbench } from './ClusterTerminalWorkbench';
-import { LoadBalancerStudio } from './LoadBalancerStudio';
+import { ErrorBoundary } from './ErrorBoundary';
+
+const loadYamlCommandLab = () =>
+  import('./YamlCommandLab').then((m) => ({ default: m.YamlCommandLab }));
+const loadChallengesPanel = () =>
+  import('./ChallengesPanel').then((m) => ({ default: m.ChallengesPanel }));
+const loadClusterTerminalWorkbench = () =>
+  import('./ClusterTerminalWorkbench').then((m) => ({ default: m.ClusterTerminalWorkbench }));
+const loadLoadBalancerStudio = () =>
+  import('./LoadBalancerStudio').then((m) => ({ default: m.LoadBalancerStudio }));
+
+const YamlCommandLab = lazy(loadYamlCommandLab);
+const ChallengesPanel = lazy(loadChallengesPanel);
+const ClusterTerminalWorkbench = lazy(loadClusterTerminalWorkbench);
+const LoadBalancerStudio = lazy(loadLoadBalancerStudio);
 
 export type LabMode = 'cluster' | 'load-balancer' | 'yaml-trace' | 'challenges';
+
+function prefetchLabMode(mode: LabMode) {
+  switch (mode) {
+    case 'cluster':
+      void loadClusterTerminalWorkbench();
+      break;
+    case 'load-balancer':
+      void loadLoadBalancerStudio();
+      break;
+    case 'challenges':
+      void loadChallengesPanel();
+      break;
+    case 'yaml-trace':
+    default:
+      void loadYamlCommandLab();
+      break;
+  }
+}
+
+function LabToolFallback() {
+  return (
+    <div aria-busy="true" className="studio-card rounded-2xl p-6 min-h-[380px] animate-pulse space-y-4">
+      <div className="h-3 w-36 rounded bg-[var(--surface-subtle)]" />
+      <div className="h-7 w-1/2 rounded-lg bg-[var(--surface-subtle)]" />
+      <div className="h-56 w-full rounded-xl bg-[var(--surface-subtle)]" />
+    </div>
+  );
+}
 
 interface ClusterLabViewProps {
   initialPlatform?: PlatformId;
@@ -31,9 +70,30 @@ export function ClusterLabView({
 }: ClusterLabViewProps) {
   const [internalMode, setInternalMode] = useState<LabMode>(initialMode);
   const labMode = mode ?? internalMode;
+
+  useEffect(() => {
+    const warm = () => {
+      void loadChallengesPanel();
+      void loadLoadBalancerStudio();
+      void loadClusterTerminalWorkbench();
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warm, { timeout: 2500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const tid = window.setTimeout(warm, 1500);
+    return () => window.clearTimeout(tid);
+  }, []);
+
   const setLabMode = (next: LabMode) => {
-    setInternalMode(next);
-    onModeChange?.(next);
+    startTransition(() => {
+      setInternalMode(next);
+      onModeChange?.(next);
+    });
   };
 
   const compactModeSwitcher = (
@@ -47,8 +107,10 @@ export function ClusterLabView({
         role="tab"
         aria-selected={labMode === 'yaml-trace'}
         onClick={() => setLabMode('yaml-trace')}
+        onMouseEnter={() => prefetchLabMode('yaml-trace')}
+        onFocus={() => prefetchLabMode('yaml-trace')}
         data-testid="lab-tab-yaml"
-        className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-[11.5px] font-semibold whitespace-nowrap transition-colors ${
+        className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-[11.5px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-violet)] ${
           labMode === 'yaml-trace'
             ? 'bg-[var(--ink-primary)] text-white'
             : 'text-[var(--ink-body)] hover:text-[var(--ink-primary)]'
@@ -62,8 +124,10 @@ export function ClusterLabView({
         role="tab"
         aria-selected={labMode === 'cluster'}
         onClick={() => setLabMode('cluster')}
+        onMouseEnter={() => prefetchLabMode('cluster')}
+        onFocus={() => prefetchLabMode('cluster')}
         data-testid="lab-tab-cluster"
-        className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-[11.5px] font-semibold whitespace-nowrap transition-colors ${
+        className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-[11.5px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-violet)] ${
           labMode === 'cluster'
             ? 'bg-[var(--ink-primary)] text-white'
             : 'text-[var(--ink-body)] hover:text-[var(--ink-primary)]'
@@ -77,8 +141,10 @@ export function ClusterLabView({
         role="tab"
         aria-selected={labMode === 'load-balancer'}
         onClick={() => setLabMode('load-balancer')}
+        onMouseEnter={() => prefetchLabMode('load-balancer')}
+        onFocus={() => prefetchLabMode('load-balancer')}
         data-testid="lab-tab-lb"
-        className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-[11.5px] font-semibold whitespace-nowrap transition-colors ${
+        className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-[11.5px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-violet)] ${
           labMode === 'load-balancer'
             ? 'bg-[var(--accent-violet)] text-white'
             : 'text-[var(--ink-body)] hover:text-[var(--ink-primary)]'
@@ -92,8 +158,10 @@ export function ClusterLabView({
         role="tab"
         aria-selected={labMode === 'challenges'}
         onClick={() => setLabMode('challenges')}
+        onMouseEnter={() => prefetchLabMode('challenges')}
+        onFocus={() => prefetchLabMode('challenges')}
         data-testid="lab-tab-challenges"
-        className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-[11.5px] font-semibold whitespace-nowrap transition-colors ${
+        className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-[11.5px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-violet)] ${
           labMode === 'challenges'
             ? 'bg-[var(--accent-coral)] text-white'
             : 'text-[var(--ink-body)] hover:text-[var(--ink-primary)]'
@@ -106,7 +174,13 @@ export function ClusterLabView({
   );
 
   if (labMode === 'yaml-trace') {
-    return <YamlCommandLab initialTemplateId={initialTemplateId} modeSwitcher={compactModeSwitcher} />;
+    return (
+      <ErrorBoundary compact resetKey="yaml-trace">
+        <Suspense fallback={<div className="p-4 sm:p-6"><LabToolFallback /></div>}>
+          <YamlCommandLab initialTemplateId={initialTemplateId} modeSwitcher={compactModeSwitcher} />
+        </Suspense>
+      </ErrorBoundary>
+    );
   }
 
   return (
@@ -132,17 +206,21 @@ export function ClusterLabView({
         <div className="shrink-0 overflow-x-auto max-w-full">{compactModeSwitcher}</div>
       </div>
 
-      {labMode === 'challenges' && (
-        <ChallengesPanel
-          initialChallengeId={initialChallengeId}
-          onSelectChallenge={onSelectChallenge}
-          onSolvedCountChange={onSolvedCountChange}
-        />
-      )}
+      <ErrorBoundary compact resetKey={labMode}>
+        <Suspense fallback={<LabToolFallback />}>
+          {labMode === 'challenges' && (
+            <ChallengesPanel
+              initialChallengeId={initialChallengeId}
+              onSelectChallenge={onSelectChallenge}
+              onSolvedCountChange={onSolvedCountChange}
+            />
+          )}
 
-      {labMode === 'cluster' && <ClusterTerminalWorkbench />}
+          {labMode === 'cluster' && <ClusterTerminalWorkbench />}
 
-      {labMode === 'load-balancer' && <LoadBalancerStudio />}
+          {labMode === 'load-balancer' && <LoadBalancerStudio />}
+        </Suspense>
+      </ErrorBoundary>
     </main>
   );
 }

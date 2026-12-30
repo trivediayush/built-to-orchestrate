@@ -504,23 +504,25 @@ export function ChallengesPanel({
                     <span className="text-xs font-semibold text-[var(--ink-muted)]">Replicas</span>
                     <button
                       type="button"
+                      aria-label="Decrease replicas"
                       onClick={() => setClusterState((s) => scaleCluster(s, s.desiredReplicas - 1))}
                       disabled={clusterState.desiredReplicas <= 1}
                       className="p-1 rounded bg-white border border-[var(--border-strong)] disabled:opacity-40"
                     >
-                      <Minus className="w-3 h-3" />
+                      <Minus className="w-3 h-3" aria-hidden="true" />
                     </button>
                     <span className="w-5 text-center font-mono text-sm font-bold tabular-nums">
                       {clusterState.desiredReplicas}
                     </span>
                     <button
                       type="button"
+                      aria-label="Increase replicas"
                       data-testid="challenge-scale-up"
                       onClick={() => setClusterState((s) => scaleCluster(s, s.desiredReplicas + 1))}
                       disabled={clusterState.desiredReplicas >= 6}
                       className="p-1 rounded bg-white border border-[var(--border-strong)] disabled:opacity-40"
                     >
-                      <Plus className="w-3 h-3" />
+                      <Plus className="w-3 h-3" aria-hidden="true" />
                     </button>
                   </div>
                   <button
