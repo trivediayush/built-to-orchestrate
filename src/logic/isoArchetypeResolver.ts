@@ -1,5 +1,5 @@
 import type {
-  IsoBlockGlyph,
+  IsoPrimitive,
   IsoVisualArchetype,
   NodeShape,
   ResolvedIsoVisual,
@@ -13,209 +13,201 @@ type ResolvableNode = Pick<SceneNode, 'id' | 'label' | 'shape'> & {
 };
 
 interface PrimitiveRule {
-  resolved: ResolvedIsoVisual;
+  primitive: Exclude<IsoPrimitive, 'iso-block'>;
   pattern: RegExp;
 }
 
 /**
- * Strict 7-tier word-boundary priority resolver for the 6 unified Rounded Isometric Primitives:
- * 1. iso-block (pod)       — pods, containers, workloads (NEVER laptop or server rack!)
- * 2. iso-zone              — namespaces, tenants, VPCs, subnets, CIDRs, regions, AZs
- * 3. iso-cylinder          — etcd, Raft, databases, storage, PV/PVC, snapshots, disks
- * 4. iso-globe             — DNS, CoreDNS, GeoDNS, Anycast, BGP, CDN, Internet
- * 5. iso-block (domain)    — network/bridges, LB/ingress, shield/RBAC, API hub, GPU, monitor, git, CPU, server
- * 6. iso-crowd             — plural users, traffic, visitors, clients, subscribers
- * 7. iso-device            — STRICT singular human/client devices (NEVER "dev", "team", or "app"!)
+ * Strict 15-tier word-boundary priority resolver mapping all curriculum nodes
+ * to their true 3D physical/architectural silhouette.
+ *
+ * Notice: branches ending in punctuation (`:`, `-`, `+`, `/`) deliberately omit
+ * a trailing `\b` because JavaScript treats punctuation-to-space as non-word.
  */
 const PRIMITIVE_RULES: PrimitiveRule[] = [
-  // 1. Pod / Container workloads FIRST
+  // 1. People / traffic crowd
   {
-    resolved: { primitive: 'iso-block', glyph: 'pod' },
+    primitive: 'iso-crowd',
     pattern:
-      /\b(?:pod|pods|container|containerd|docker|sidecar|initcontainer|workload|deployment|replica|replicas|daemonset|statefulset)\b|-pod\b|\bpod-/i,
+      /\b(?:users|clients|traffic|visitors|customers|subscribers|spike|scraper|load\s*gen)\b/i,
   },
-  // 2. Bounded floor zones (Namespaces, Tenants, VPCs, Regions, Zones)
+  // 2. Laptop / terminal / browser / CLI (runs BEFORE global/edge/internet)
   {
-    resolved: { primitive: 'iso-zone' },
+    primitive: 'iso-device',
     pattern:
-      /\b(?:namespace|tenant|quota|limitrange|sandbox|vpc|subnet|cidr|vrf|region|zone|az)\b|\bns:/i,
+      /\b(?:client|browser|laptop|workstation|kubectl|cli|terminal|curl|dig)\b|\buser:|\bss\s+-/i,
   },
-  // 3. Databases & Storage Cylinders
+  // 3. Vault / KMS / HSM / PKI / TLS / SSH
   {
-    resolved: { primitive: 'iso-cylinder' },
+    primitive: 'iso-vault',
     pattern:
-      /\b(?:etcd|raft|postgres|postgresql|mysql|redis|mongo|mongodb|db|database|storage|pv|pvc|csi|volume|snapshot|disk|s3|bucket|loki|opensearch)\b/i,
+      /\b(?:vault|kms|hsm|secret\s*store|secret\.key|pki|cert-?manager|tls\s*1\.3|mtls|openssh|sshd|spire|cosign)\b|\bca\b/i,
   },
-  // 4. DNS / Global Edge Globe (explicit network protocols first)
+  // 4. Control Plane / API Server / Schedulers / Controllers / Operators / Daemons
+  //    (runs BEFORE csi/storage so "ESO / CSI Driver" and "CSI Driver" -> iso-api)
   {
-    resolved: { primitive: 'iso-globe' },
+    primitive: 'iso-api',
     pattern:
-      /\b(?:dns|coredns|kube-dns|geodns|anycast|bgp|nameserver|cdn|route53)\b/i,
+      /\b(?:apiserver|api-?server|control\s*plane|controlplane|scheduler|controller|operator|eso|csi\s*driver|kubelet|systemd|journald|pid\s*1|dockerd|containerd|runc|syscall|workqueue|reconcile|hpa|keda|autoscaler|karpenter|kubeadm|webhook|admission|informer)\b/i,
   },
-  // 5. Multiple users / traffic platform (beats generic "global"/"internet")
+  // 5. Multi-node clusters & regions (runs BEFORE iso-zone)
   {
-    resolved: { primitive: 'iso-crowd' },
-    pattern: /\b(?:users|traffic|visitors|clients|subscribers)\b/i,
-  },
-  // 5b. Generic internet / global edge globe
-  {
-    resolved: { primitive: 'iso-globe' },
-    pattern: /\b(?:internet|edge|global)\b/i,
-  },
-  // 6. Domain-glyph iso-blocks (most specific first)
-  {
-    resolved: { primitive: 'iso-block', glyph: 'network' },
+    primitive: 'iso-cluster',
     pattern:
-      /\b(?:bridge|cni|veth|vxlan|ebpf|xdp|cilium|calico|flannel|switch|iptables|ipvs|conntrack|nat|mesh|envoy|istio|conduit)\b/i,
+      /\b(?:cluster|region\s*[a-z0-9]|availability\s*zone|node\s*pool|eks\s*nodes|aks\s*nodes|fleet)\b|\bzone:\s*us-/i,
   },
+  // 6. GitOps / repos / YAML / Helm / manifests / layers
   {
-    resolved: { primitive: 'iso-block', glyph: 'lb' },
+    primitive: 'iso-gitops',
     pattern:
-      /\b(?:load balancer|nlb|alb|elb|metallb|haproxy|nginx|ingress|gateway|router|vip|keepalived|vrrp|ecmp|reverse proxy)\b/i,
+      /\b(?:gitops|git\s*repo|repository|argocd|argo\s*cd|flux|helm|kustomize|yaml|manifest|encryptionconfig|developer\s*cr|image\s*layers|oci\s*bundle|audit\.log|single-stage|ci\s*build)\b|\bsource\s*\+|\bstage\s*[12]:/i,
   },
+  // 7. Observability / metrics / alerts / FinOps
   {
-    resolved: { primitive: 'iso-block', glyph: 'shield' },
+    primitive: 'iso-monitor',
     pattern:
-      /\b(?:firewall|rbac|tls|mtls|cert|pki|secret|secrets|vault|kms|kyverno|opa|policy|policies|seccomp|apparmor|falco|auth|iam|oidc|networkpolicy|waf|security)\b/i,
+      /\b(?:prometheus|otel|alertmanager|metrics\s*server|slo\s*analysis|opencost|vpa\s*recommender|hubble|tcpdump|prober|telemetry)\b|\bps\s*\+\s*lsof/i,
   },
+  // 8. Firewalls / Falco / NetworkPolicy / RBAC / OPA / Admission / Limiters
   {
-    resolved: { primitive: 'iso-block', glyph: 'api' },
+    primitive: 'iso-shield',
     pattern:
-      /\b(?:apiserver|api-server|kube-apiserver|control plane|scheduler|kube-scheduler|controller|kube-controller|operator|webhook|grpc|rest api)\b/i,
+      /\b(?:falco|firewall|fw|netpol|networkpolicy|quarantine|psa\s*gate|capabilities\s*gate|seccomp|apparmor|rbac|authz|authn|rolebinding|serviceaccount|pdb|circuit\s*breaker|token\s*bucket|limiter|shedder|trivy|sbom|kube-bench|kyverno|opa|policy|policies|sudo\s*policy|posix|iam|oidc)\b|\brole:/i,
   },
+  // 9. Linux kernel / hardware / CPU / RAM / GPU / eBPF verifier
   {
-    resolved: { primitive: 'iso-block', glyph: 'gpu' },
+    primitive: 'iso-chip',
     pattern:
-      /\b(?:gpu|cuda|nvidia|mig|vllm|llm|tensor|inference|tpu|triton|ai cluster|model)\b/i,
+      /\b(?:kernel|hardware|cpu|ram|memory|cgroups|gpu|h100|mig\s*slice|ebpf\s*verifier|vfs|runtimeclass|gvisor)\b|\/proc\b/i,
   },
+  // 10. Global edge / DNS / Anycast / Internet / Registries
   {
-    resolved: { primitive: 'iso-block', glyph: 'monitor' },
+    primitive: 'iso-globe',
     pattern:
-      /\b(?:prometheus|grafana|otel|opentelemetry|jaeger|metrics|logs|traces|alert|alertmanager|slo|monitor|dashboard|watch|fluent[\s-]?bit)\b/i,
+      /\b(?:global\s*edge|l4\/l7\s*edge|anycast|geodns|coredns|kube-dns|dns|resolver|cdn|internet|oci\s*registry|evil-c2)\b|root\s*→\s*tld/i,
   },
+  // 11. Load balancers / gateways / bridges / CNI / proxies / NICs
   {
-    resolved: { primitive: 'iso-block', glyph: 'git' },
+    primitive: 'iso-switch',
     pattern:
-      /\b(?:git|github|gitops|argocd|argo\s*cd|flux|helm|terraform|yaml|manifest|ci|cd|pipeline|registry|oci|image)\b/i,
+      /\b(?:load\s*balancer|lb|nlb|alb|ingress|gateway|router|route\s*table|bridge|br0|cni|ebpf|xdp|iptables|prerouting|postrouting|nat|envoy|nginx|haproxy|kube-?proxy|service\s*mesh|ambient\s*ztunnel|nic|eth0|bgp\s*peer|httproute|gatewayclass|headless\s*service)\b|\bforward\s*\(|\bservice:/i,
   },
+  // 12. Databases / etcd / storage / volumes / caches
   {
-    resolved: { primitive: 'iso-block', glyph: 'cpu' },
+    primitive: 'iso-cylinder',
     pattern:
-      /\b(?:kernel|ring 0|syscall|linux|cpu|memory|ram|oom|systemd|process|pid|irq|hardware|nic)\b/i,
+      /\b(?:etcd|db|database|postgres|mysql|redis|sql|kine|storage|storageclass|pv|pvc|volume|snapshot|disk|swap|page\s*cache|log\s*store|trace\s*store|forensic|content\s*store|endpointslice|tmpfs|backup|hash\s*maps)\b|\bmount:|\/etc\s*&\s*\/var|\/tmp\b|\/var\/log\b/i,
   },
+  // 13. Passive grouping boundaries (namespaces, netns, sandboxes, VPCs, subnets)
   {
-    resolved: { primitive: 'iso-block', glyph: 'server' },
+    primitive: 'iso-zone',
     pattern:
-      /\b(?:worker|node|host|vm|ec2|server|bare metal|kubelet|machine|instance|cluster)\b/i,
+      /\b(?:namespace|pause\s*sandbox|tenant|quota|limitrange|vpc|subnet)\b|\bnetns:|\bns:/i,
   },
-  // 7. STRICT single client / human laptop (NEVER match "dev", "team", or "app")
+  // 14. Pods / containers / workloads
   {
-    resolved: { primitive: 'iso-device' },
+    primitive: 'iso-pod',
     pattern:
-      /\b(?:user|browser|laptop|workstation|cli|kubectl|curl|engineer|admin|mobile)\b/i,
+      /\b(?:pod|pods|container|deployment|stateful|daemonset|replicaset|rs-v|cronjob|sidecar|workload|billing\s*api|frontend|distroless|canary|user\s*app|user\s*process|worker-[0-9]|pid\s*41)\b|\bjob:|\bapp:|\binit:|\bstable\s*\(v1\)/i,
+  },
+  // 15. Servers / worker nodes / hosts / VMs
+  {
+    primitive: 'iso-server',
+    pattern: /\b(?:server|backend|node|host|vm|spot\s*worker|fleet)\b/i,
   },
 ];
 
-const EXPLICIT_VISUAL_MAP: Record<IsoVisualArchetype, ResolvedIsoVisual> = {
-  'container-pod': { primitive: 'iso-block', glyph: 'pod' },
-  'namespace-zone': { primitive: 'iso-zone' },
-  'cloud-region': { primitive: 'iso-zone' },
-  'database-raft': { primitive: 'iso-cylinder' },
-  'globe-dns': { primitive: 'iso-globe' },
-  'client-terminal': { primitive: 'iso-device' },
-  'user-crowd': { primitive: 'iso-crowd' },
-  'network-switch': { primitive: 'iso-block', glyph: 'network' },
-  'load-balancer': { primitive: 'iso-block', glyph: 'lb' },
-  'api-hub': { primitive: 'iso-block', glyph: 'api' },
-  'firewall-shield': { primitive: 'iso-block', glyph: 'shield' },
-  'cpu-kernel': { primitive: 'iso-block', glyph: 'cpu' },
-  'observability-monitor': { primitive: 'iso-block', glyph: 'monitor' },
-  'git-blueprint': { primitive: 'iso-block', glyph: 'git' },
-  'gpu-accelerator': { primitive: 'iso-block', glyph: 'gpu' },
-  'server-rack': { primitive: 'iso-block', glyph: 'server' },
+const EXPLICIT_VISUAL_MAP: Record<IsoVisualArchetype, Exclude<IsoPrimitive, 'iso-block'>> = {
+  'iso-device': 'iso-device',
+  'iso-crowd': 'iso-crowd',
+  'iso-cluster': 'iso-cluster',
+  'iso-server': 'iso-server',
+  'iso-pod': 'iso-pod',
+  'iso-chip': 'iso-chip',
+  'iso-switch': 'iso-switch',
+  'iso-api': 'iso-api',
+  'iso-vault': 'iso-vault',
+  'iso-shield': 'iso-shield',
+  'iso-monitor': 'iso-monitor',
+  'iso-gitops': 'iso-gitops',
+  'iso-cylinder': 'iso-cylinder',
+  'iso-globe': 'iso-globe',
+  'iso-zone': 'iso-zone',
+  // Legacy semantic names
+  'client-terminal': 'iso-device',
+  'user-crowd': 'iso-crowd',
+  'cloud-region': 'iso-cluster',
+  'server-rack': 'iso-server',
+  'container-pod': 'iso-pod',
+  'cpu-kernel': 'iso-chip',
+  'gpu-accelerator': 'iso-chip',
+  'network-switch': 'iso-switch',
+  'load-balancer': 'iso-switch',
+  'api-hub': 'iso-api',
+  'firewall-shield': 'iso-shield',
+  'observability-monitor': 'iso-monitor',
+  'git-blueprint': 'iso-gitops',
+  'database-raft': 'iso-cylinder',
+  'globe-dns': 'iso-globe',
+  'namespace-zone': 'iso-zone',
 };
 
-const SHAPE_FALLBACK: Record<NodeShape, ResolvedIsoVisual> = {
-  pod: { primitive: 'iso-block', glyph: 'pod' },
-  cube: { primitive: 'iso-block', glyph: 'pod' },
-  storage: { primitive: 'iso-cylinder' },
-  hex: { primitive: 'iso-block', glyph: 'api' },
-  kernel: { primitive: 'iso-block', glyph: 'cpu' },
-  tower: { primitive: 'iso-block', glyph: 'server' },
-  platform: { primitive: 'iso-block', glyph: 'server' },
-  cloud: { primitive: 'iso-zone' },
+const SHAPE_FALLBACK: Record<NodeShape, Exclude<IsoPrimitive, 'iso-block'>> = {
+  pod: 'iso-pod',
+  cube: 'iso-pod',
+  storage: 'iso-cylinder',
+  hex: 'iso-api',
+  kernel: 'iso-chip',
+  tower: 'iso-server',
+  platform: 'iso-server',
+  cloud: 'iso-globe',
 };
 
-const GLYPH_TO_ARCHETYPE: Record<IsoBlockGlyph, IsoVisualArchetype> = {
-  pod: 'container-pod',
-  network: 'network-switch',
-  lb: 'load-balancer',
-  api: 'api-hub',
-  shield: 'firewall-shield',
-  cpu: 'cpu-kernel',
-  monitor: 'observability-monitor',
-  git: 'git-blueprint',
-  gpu: 'gpu-accelerator',
-  server: 'server-rack',
-};
-
-function matchPrimitiveRules(text: string): ResolvedIsoVisual | null {
+function matchPrimitiveRules(text: string): Exclude<IsoPrimitive, 'iso-block'> | null {
   for (const rule of PRIMITIVE_RULES) {
     if (rule.pattern.test(text)) {
-      return rule.resolved;
+      return rule.primitive;
     }
   }
   return null;
 }
 
 /**
- * Resolves any SceneNode to one of the 6 unified Rounded Isometric Primitives
- * (+ an optional centered glyph when `primitive === 'iso-block'`).
- * Always evaluates `node.label` before `node.sublabel`.
+ * Resolves any SceneNode to one of the 15 distinct 3D isometric silhouettes.
+ * Always evaluates `node.visual` override first, then `node.label`, then `node.sublabel`
+ * (for non-pod shapes), and finally `node.shape` fallback.
  */
 export function resolveNodePrimitive(node: ResolvableNode): ResolvedIsoVisual {
   if (node.visual && EXPLICIT_VISUAL_MAP[node.visual]) {
-    return EXPLICIT_VISUAL_MAP[node.visual];
+    return { primitive: EXPLICIT_VISUAL_MAP[node.visual] };
   }
 
   // Pass 1: Authoritative visible label always wins.
   const labelMatch = matchPrimitiveRules(node.label);
   if (labelMatch) {
-    return labelMatch;
+    return { primitive: labelMatch };
   }
 
   // Pass 2: Fall back to sublabel when label is generic (skipping explicit pod workloads).
   if (node.shape !== 'pod' && node.sublabel) {
     const subMatch = matchPrimitiveRules(node.sublabel);
     if (subMatch) {
-      return subMatch;
+      return { primitive: subMatch };
     }
   }
 
   // Pass 3: Structural shape fallback.
-  return SHAPE_FALLBACK[node.shape] ?? { primitive: 'iso-block', glyph: 'pod' };
+  return { primitive: SHAPE_FALLBACK[node.shape] ?? 'iso-server' };
 }
 
 /**
- * Convenience helper mapping `resolveNodePrimitive` back to a descriptive semantic archetype name.
+ * Convenience helper returning the resolved 3D isometric archetype id directly.
  */
-export function resolveVisualArchetype(node: ResolvableNode): IsoVisualArchetype {
+export function resolveVisualArchetype(
+  node: ResolvableNode
+): Exclude<IsoPrimitive, 'iso-block'> {
   const res = resolveNodePrimitive(node);
-  switch (res.primitive) {
-    case 'iso-zone':
-      return 'namespace-zone';
-    case 'iso-cylinder':
-      return 'database-raft';
-    case 'iso-globe':
-      return 'globe-dns';
-    case 'iso-device':
-      return 'client-terminal';
-    case 'iso-crowd':
-      return 'user-crowd';
-    case 'iso-block':
-    default:
-      return GLYPH_TO_ARCHETYPE[res.glyph ?? 'pod'];
-  }
+  return res.primitive === 'iso-block' ? 'iso-server' : res.primitive;
 }
 
 /**
@@ -233,13 +225,13 @@ export function isLeaderNode(
  */
 export function getZoneCornerTag(node: Pick<SceneNode, 'label' | 'sublabel'>): string {
   const text = `${node.label} ${node.sublabel ?? ''}`;
-  if (/\b(?:namespace|ns:)\b/i.test(text)) return 'NS';
+  if (/\bnamespace\b|\bns:/i.test(text)) return 'NS';
+  if (/\bnetns:/i.test(text)) return 'NETNS';
   if (/\bvpc\b/i.test(text)) return 'VPC';
   if (/\bsubnet\b/i.test(text)) return 'SUBNET';
   if (/\bcidr\b/i.test(text)) return 'CIDR';
   if (/\bquota|limitrange\b/i.test(text)) return 'QUOTA';
   if (/\btenant\b/i.test(text)) return 'TENANT';
-  if (/\bregion\b/i.test(text)) return 'REGION';
-  if (/\baz\b/i.test(text)) return 'AZ';
+  if (/\bsandbox\b/i.test(text)) return 'SANDBOX';
   return 'ZONE';
 }

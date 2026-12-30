@@ -33,12 +33,23 @@ export type NodeShape =
   | 'storage';
 
 export type IsoPrimitive =
-  | 'iso-block'
-  | 'iso-cylinder'
-  | 'iso-zone'
-  | 'iso-globe'
   | 'iso-device'
-  | 'iso-crowd';
+  | 'iso-crowd'
+  | 'iso-cluster'
+  | 'iso-server'
+  | 'iso-pod'
+  | 'iso-chip'
+  | 'iso-switch'
+  | 'iso-api'
+  | 'iso-vault'
+  | 'iso-shield'
+  | 'iso-monitor'
+  | 'iso-gitops'
+  | 'iso-cylinder'
+  | 'iso-globe'
+  | 'iso-zone'
+  /** @deprecated Alias mapping to 'iso-server' for backwards compatibility */
+  | 'iso-block';
 
 export type IsoBlockGlyph =
   | 'pod'
@@ -58,6 +69,7 @@ export interface ResolvedIsoVisual {
 }
 
 export type IsoVisualArchetype =
+  | Exclude<IsoPrimitive, 'iso-block'>
   | 'client-terminal'
   | 'globe-dns'
   | 'load-balancer'
